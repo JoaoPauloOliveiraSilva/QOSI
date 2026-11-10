@@ -1,4 +1,13 @@
+.archive/
+.work/
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 venv/
+*.iso
+*.zip
+*.bak
+*.log
+~$*
+.DS_Store
+Thumbs.db

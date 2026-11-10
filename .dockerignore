@@ -1,2 +1,9 @@
-*
-!Dockerfile
+.git/
+.archive/
+.work/
+__pycache__/
+resultados/
+registos/
+docs/
+*.iso
+*.zip

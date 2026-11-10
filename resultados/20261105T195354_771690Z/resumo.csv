@@ -1,4 +1,0 @@
-perfil,protocolo,debito_recebido_Mbit_s,jitter_ms,perda_percent,perdidos,pacotes,status
-voip,UDP,,,,,,ERRO: interrupt - the server has terminated
-video,UDP,,,,,,ERRO: interrupt - the server has terminated
-dados,TCP,,,,,,ERRO: interrupt - the server has terminated
