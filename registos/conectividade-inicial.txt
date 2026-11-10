@@ -1,0 +1,80 @@
+vc: kwargs {'ip': None, 'network_mode': 'none', 'cap_add': ['NET_ADMIN', 'NET_RAW', 'net_admin'], 'sysctls': {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv4.conf.default.rp_filter': '0'}}
+vc: update resources {}
+vp: kwargs {'ip': None, 'network_mode': 'none', 'cap_add': ['NET_ADMIN', 'NET_RAW', 'net_admin'], 'sysctls': {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv4.conf.default.rp_filter': '0'}}
+vp: update resources {}
+vm: kwargs {'ip': None, 'network_mode': 'none', 'cap_add': ['NET_ADMIN', 'NET_RAW', 'net_admin'], 'sysctls': {'net.ipv4.ip_forward': '1', 'net.ipv4.conf.all.rp_filter': '0', 'net.ipv4.conf.default.rp_filter': '0'}}
+vm: update resources {}
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+Error setting vc-eth0 up: [?2004l
+[?2004h (100.00Mbit) *** Error: [?2004l
+[?2004h*** Error: [?2004l
+Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+[?2004h(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+Error setting vc-eth1 up: [?2004l
+[?2004h (100.00Mbit) *** Error: [?2004l
+[?2004h*** Error: [?2004l
+Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+[?2004hError setting vp-eth0 up: [?2004l
+[?2004h (100.00Mbit) *** Error: [?2004l
+[?2004h*** Error: [?2004l
+Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+[?2004hError setting vp-eth1 up: [?2004l
+[?2004h (100.00Mbit) *** Error: [?2004l
+[?2004h*** Error: [?2004l
+Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+[?2004hError setting vm-eth0 up: [?2004l
+[?2004h (100.00Mbit) *** Error: [?2004l
+[?2004h*** Error: [?2004l
+Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+[?2004hError setting vm-eth1 up: [?2004l
+[?2004h (10.00Mbit) *** Error: [?2004l
+[?2004h*** Error: [?2004l
+[?2004h(10.00Mbit) (10.00Mbit) (100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+*** Configuring hosts
+h1 h2 h3 srv vc vp vm 
+*** Starting controller
+
+*** Starting 2 switches
+s1 (100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+s2 (10.00Mbit) (100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+...(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+(10.00Mbit) (100.00Mbit) *** Error: Warning: sch_htb: quantum of class 50001 is big. Consider r2q change.
+
+
+Fase 1: vc/vp/vm encaminham; ainda nao ha classificacao, policiamento ou telemetria VNF.
+h1/h2/h3 -> s1 -> vc -> vp -> vm -> s2 -> srv (10.10.4.10); gargalo 10 Mbit/s.
+
+h1 -> 10.10.4.10: OK
+srv -> 10.10.1.11: OK
+h2 -> 10.10.4.10: OK
+srv -> 10.10.1.12: OK
+h3 -> 10.10.4.10: OK
+srv -> 10.10.1.13: OK
+*** Stopping 0 controllers
+
+*** Stopping 8 links
+........
+*** Stopping 2 switches
+s1 s2 
+*** Stopping 7 hosts
+h1 h2 h3 srv vc vp vm 
+*** Done
+*** Removing NAT rules of 0 SAPs
+

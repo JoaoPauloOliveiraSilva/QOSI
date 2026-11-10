@@ -1,0 +1,4 @@
+perfil,protocolo,debito_recebido_Mbit_s,jitter_ms,perda_percent,perdidos,pacotes,status
+voip,UDP,,,,,,ERRO: Resumo do recetor ausente ou incompleto
+video,UDP,2.421298,238.983356190625,18.6607464298572,1555,8333,OK
+dados,TCP,0.390209,,,,,OK

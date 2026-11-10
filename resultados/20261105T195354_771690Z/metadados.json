@@ -1,0 +1,215 @@
+{
+  "started_utc": "2026-11-05T19:53:54.772135+00:00",
+  "phase": "Fase 1 baseline sem politicas de QoS",
+  "duration_seconds": 60,
+  "omit_seconds": 0,
+  "image": "qosi-vnf:phase1",
+  "server_ip": "10.10.4.10",
+  "addresses": {
+    "h1": {
+      "h1-eth0": "10.10.1.11/24"
+    },
+    "h2": {
+      "h2-eth0": "10.10.1.12/24"
+    },
+    "h3": {
+      "h3-eth0": "10.10.1.13/24"
+    },
+    "vc": {
+      "vc-eth0": "10.10.1.1/24",
+      "vc-eth1": "10.10.12.1/30"
+    },
+    "vp": {
+      "vp-eth0": "10.10.12.2/30",
+      "vp-eth1": "10.10.23.1/30"
+    },
+    "vm": {
+      "vm-eth0": "10.10.23.2/30",
+      "vm-eth1": "10.10.4.1/24"
+    },
+    "srv": {
+      "srv-eth0": "10.10.4.10/24"
+    }
+  },
+  "routes": {
+    "h1": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "h2": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "h3": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "vc": [
+      [
+        "10.10.23.0/30",
+        "10.10.12.2"
+      ],
+      [
+        "10.10.4.0/24",
+        "10.10.12.2"
+      ]
+    ],
+    "vp": [
+      [
+        "10.10.1.0/24",
+        "10.10.12.1"
+      ],
+      [
+        "10.10.4.0/24",
+        "10.10.23.2"
+      ]
+    ],
+    "vm": [
+      [
+        "10.10.1.0/24",
+        "10.10.23.1"
+      ],
+      [
+        "10.10.12.0/30",
+        "10.10.23.1"
+      ]
+    ],
+    "srv": [
+      [
+        "default",
+        "10.10.4.1"
+      ]
+    ]
+  },
+  "bottleneck_mbit_s": 10,
+  "profiles": [
+    {
+      "name": "voip",
+      "client": "h1",
+      "port": 5001,
+      "protocol": "UDP",
+      "offered_rate": "100k",
+      "payload_bytes": 160
+    },
+    {
+      "name": "video",
+      "client": "h2",
+      "port": 5002,
+      "protocol": "UDP",
+      "offered_rate": "8M",
+      "payload_bytes": 1200
+    },
+    {
+      "name": "dados",
+      "client": "h3",
+      "port": 5201,
+      "protocol": "TCP",
+      "offered_rate": "saturacao",
+      "payload_bytes": null
+    }
+  ],
+  "processes": {
+    "voip_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5001",
+        "-J"
+      ],
+      "pid": 19275
+    },
+    "video_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5002",
+        "-J"
+      ],
+      "pid": 19276
+    },
+    "dados_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5201",
+        "-J"
+      ],
+      "pid": 19277
+    },
+    "voip_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5001",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output",
+        "-u",
+        "-b",
+        "100k",
+        "-l",
+        "160"
+      ],
+      "pid": 19283,
+      "started_utc": "2026-11-05T19:53:54.821832+00:00"
+    },
+    "video_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5002",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output",
+        "-u",
+        "-b",
+        "8M",
+        "-l",
+        "1200"
+      ],
+      "pid": 19284,
+      "started_utc": "2026-11-05T19:53:54.822447+00:00"
+    },
+    "dados_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5201",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output"
+      ],
+      "pid": 19285,
+      "started_utc": "2026-11-05T19:53:54.823696+00:00"
+    },
+    "ping": {
+      "pid": 19286
+    }
+  },
+  "success": false,
+  "errors": [
+    "Command '['mnexec', '-da', '18428', 'iperf3', '-c', '10.10.4.10', '-p', '5001', '-t', '60', '-J', '--get-server-output', '-u', '-b', '100k', '-l', '160']' timed out after 89.99999841499994 seconds"
+  ],
+  "finished_utc": "2026-11-05T19:55:25.042555+00:00"
+}

@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Fase 1 QoSI: topologia encaminhada e ensaios piloto sem politicas de QoS.
+
+Requer Linux, root, Containernet, Open vSwitch e a imagem qosi-vnf:phase1.
+Os contentores vc/vp/vm apenas encaminham nesta fase. Os seus nomes indicam
+as funcoes a implementar posteriormente, nao VNFs de QoS ja funcionais.
+"""
+
+import argparse
+from contextlib import ExitStack
+from datetime import datetime, timezone
+import ipaddress
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+
+IMAGE = "qosi-vnf:phase1"
+SERVER_IP = "10.10.4.10"
+ADDRESSES = {
+    "h1": {"h1-eth0": "10.10.1.11/24"},
+    "h2": {"h2-eth0": "10.10.1.12/24"},
+    "h3": {"h3-eth0": "10.10.1.13/24"},
+    "vc": {"vc-eth0": "10.10.1.1/24", "vc-eth1": "10.10.12.1/30"},
+    "vp": {"vp-eth0": "10.10.12.2/30", "vp-eth1": "10.10.23.1/30"},
+    "vm": {"vm-eth0": "10.10.23.2/30", "vm-eth1": "10.10.4.1/24"},
+    "srv": {"srv-eth0": "10.10.4.10/24"},
+}
+ROUTES = {
+    "h1": [("default", "10.10.1.1")],
+    "h2": [("default", "10.10.1.1")],
+    "h3": [("default", "10.10.1.1")],
+    "vc": [("10.10.23.0/30", "10.10.12.2"),
+           ("10.10.4.0/24", "10.10.12.2")],
+    "vp": [("10.10.1.0/24", "10.10.12.1"),
+           ("10.10.4.0/24", "10.10.23.2")],
+    "vm": [("10.10.1.0/24", "10.10.23.1"),
+           ("10.10.12.0/30", "10.10.23.1")],
+    "srv": [("default", "10.10.4.1")],
+}
+PROFILES = [
+    {"name": "voip", "client": "h1", "port": 5001, "protocol": "UDP",
+     "offered_rate": "100k", "payload_bytes": 160},
+    {"name": "video", "client": "h2", "port": 5002, "protocol": "UDP",
+     "offered_rate": "8M", "payload_bytes": 1200},
+    {"name": "dados", "client": "h3", "port": 5201, "protocol": "TCP",
+     "offered_rate": "saturacao", "payload_bytes": None},
+]
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def validate_address_plan():
+    """Detecta enderecos duplicados e gateways fora dos enlaces locais."""
+    seen = set()
+    for node, interfaces in ADDRESSES.items():
+        networks = []
+        for cidr in interfaces.values():
+            interface = ipaddress.ip_interface(cidr)
+            if interface.ip in seen:
+                raise ValueError(f"Endereco duplicado: {interface.ip}")
+            seen.add(interface.ip)
+            networks.append(interface.network)
+        for destination, gateway in ROUTES[node]:
+            if destination != "default":
+                ipaddress.ip_network(destination)
+            if not any(ipaddress.ip_address(gateway) in net for net in networks):
+                raise ValueError(f"Gateway {gateway} nao e local a {node}")
+
+
+def preflight(image):
+    if not hasattr(os, "geteuid") or os.geteuid() != 0:
+        raise RuntimeError("Executa dentro do Ubuntu com sudo e o Python do venv.")
+    for command in ("docker", "ovs-vsctl", "mnexec", "ip", "iperf3", "ping", "ss"):
+        if shutil.which(command) is None:
+            raise RuntimeError(f"Falta o comando {command}; conclui a instalacao do tutorial.")
+    check = subprocess.run(["docker", "image", "inspect", image],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if check.returncode:
+        raise RuntimeError(f"Imagem {image} indisponivel. Executa: sudo docker build -t {image} .")
+    check = subprocess.run(["ovs-vsctl", "show"], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.PIPE, text=True)
+    if check.returncode:
+        raise RuntimeError("Open vSwitch nao responde. Verifica systemctl status openvswitch-switch.")
+
+
+def checked(node, args):
+    out, err, code = node.pexec(args)
+    if code:
+        raise RuntimeError(f"{node.name}: {' '.join(args)} falhou ({code}): {out}{err}")
+    return out
+
+
+def build_topology(net, image):
+    """Cria namespaces de extremos, routers Docker e dois switches OVS."""
+    h1, h2, h3, srv = [net.addHost(name, ip=None) for name in ("h1", "h2", "h3", "srv")]
+    routers = []
+    for name in ("vc", "vp", "vm"):
+        routers.append(net.addDocker(
+            name, ip=None, dimage=image, dcmd="/bin/bash", network_mode="none",
+            cap_add=["NET_ADMIN", "NET_RAW"],
+            sysctls={"net.ipv4.ip_forward": "1",
+                     "net.ipv4.conf.all.rp_filter": "0",
+                     "net.ipv4.conf.default.rp_filter": "0"}))
+    vc, vp, vm = routers
+    s1, s2 = net.addSwitch("s1"), net.addSwitch("s2")
+    for host in (h1, h2, h3):
+        net.addLink(host, s1, bw=100, intfName1=f"{host.name}-eth0")
+    net.addLink(s1, vc, bw=100, intfName2="vc-eth0")
+    net.addLink(vc, vp, bw=100, intfName1="vc-eth1", intfName2="vp-eth0")
+    net.addLink(vp, vm, bw=100, intfName1="vp-eth1", intfName2="vm-eth0")
+    net.addLink(vm, s2, bw=10, intfName1="vm-eth1")
+    net.addLink(s2, srv, bw=100, intfName2="srv-eth0")
+    net.start()
+    for name, interfaces in ADDRESSES.items():
+        node = net[name]
+        for interface, address in interfaces.items():
+            node.setIP(address, intf=interface)
+        for destination, gateway in ROUTES[name]:
+            checked(node, ["ip", "route", "replace", destination, "via", gateway])
+    for router in routers:
+        if checked(router, ["sysctl", "-n", "net.ipv4.ip_forward"]).strip() != "1":
+            raise RuntimeError(f"Encaminhamento IPv4 nao esta ativo em {router.name}")
+
+
+def connectivity(net):
+    """Verifica os tres caminhos de ida e tres de retorno sem testar a Internet."""
+    records = []
+    for client in ("h1", "h2", "h3"):
+        client_ip = str(ipaddress.ip_interface(ADDRESSES[client][f"{client}-eth0"]).ip)
+        for origin, destination in ((client, SERVER_IP), ("srv", client_ip)):
+            out, err, code = net[origin].pexec(["ping", "-n", "-c", "3", "-W", "2", destination])
+            records.append({"origin": origin, "destination": destination,
+                            "exit_code": code, "output": out + err})
+            print(f"{origin} -> {destination}: {'OK' if code == 0 else 'FALHOU'}", flush=True)
+    return records
+
+
+def stop_process(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=3)
+
+
+def ensure_listening(server, ports, processes):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        if any(process.poll() is not None for process in processes):
+            raise RuntimeError("Um servidor iperf3 terminou antes do teste; consulta os ficheiros stderr.")
+        out = checked(server, ["ss", "-H", "-ltn"])
+        found = {int(row.split()[3].rsplit(":", 1)[-1]) for row in out.splitlines()
+                 if len(row.split()) >= 4 and row.split()[3].rsplit(":", 1)[-1].isdigit()}
+        if set(ports) <= found:
+            return
+        time.sleep(0.2)
+    raise RuntimeError("Os tres servidores iperf3 nao ficaram prontos em 15 segundos.")
+
+
+def demo(net, args, check_records):
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+    output = Path(args.output).expanduser().resolve() / stamp
+    output.mkdir(parents=True, exist_ok=False)
+    print(f"Resultados: {output}", flush=True)
+    (output / "conectividade.txt").write_text(
+        "\n".join(f"{r['origin']} -> {r['destination']} (exit={r['exit_code']})\n{r['output']}"
+                  for r in check_records), encoding="utf-8")
+    metadata = {"started_utc": utc_now(), "phase": "Fase 1 baseline sem politicas de QoS",
+                "duration_seconds": args.duration, "omit_seconds": 0,
+                "image": args.image, "server_ip": SERVER_IP, "addresses": ADDRESSES,
+                "routes": ROUTES, "bottleneck_mbit_s": 10,
+                "profiles": PROFILES, "processes": {}, "success": False}
+    processes = []
+    success = False
+    try:
+        with ExitStack() as files:
+            server_processes = []
+            for profile in PROFILES:
+                name, port = profile["name"], profile["port"]
+                argv = ["iperf3", "-s", "-1", "-p", str(port), "-J"]
+                stdout = files.enter_context((output / f"{name}_servidor.json").open("wb"))
+                stderr = files.enter_context((output / f"{name}_servidor.stderr.txt").open("wb"))
+                process = net["srv"].popen(argv, stdout=stdout, stderr=stderr)
+                processes.append(process)
+                server_processes.append(process)
+                metadata["processes"][f"{name}_servidor"] = {"command": argv, "pid": process.pid}
+            ensure_listening(net["srv"], [p["port"] for p in PROFILES], server_processes)
+
+            client_processes = []
+            for profile in PROFILES:
+                name = profile["name"]
+                argv = ["iperf3", "-c", SERVER_IP, "-p", str(profile["port"]),
+                        "-t", str(args.duration), "-J", "--get-server-output"]
+                if profile["protocol"] == "UDP":
+                    argv += ["-u", "-b", profile["offered_rate"], "-l", str(profile["payload_bytes"])]
+                stdout = files.enter_context((output / f"{name}_cliente.json").open("wb"))
+                stderr = files.enter_context((output / f"{name}_cliente.stderr.txt").open("wb"))
+                process = net[profile["client"]].popen(argv, stdout=stdout, stderr=stderr)
+                processes.append(process)
+                client_processes.append(process)
+                metadata["processes"][f"{name}_cliente"] = {"command": argv, "pid": process.pid,
+                                                                          "started_utc": utc_now()}
+            # O ping e uma sonda RTT separada; nao mede atraso unidirecional VoIP.
+            ping_out = files.enter_context((output / "ping_rtt.txt").open("wb"))
+            ping = net["h1"].popen(["ping", "-n", "-i", "0.2", "-w", str(args.duration), SERVER_IP],
+                                   stdout=ping_out, stderr=subprocess.STDOUT)
+            processes.append(ping)
+            metadata["processes"]["ping"] = {"pid": ping.pid}
+            deadline = time.monotonic() + args.duration + 30
+            for process in client_processes:
+                process.wait(timeout=max(1, deadline - time.monotonic()))
+            for process in server_processes + [ping]:
+                process.wait(timeout=max(1, deadline - time.monotonic()))
+            success = all(p.returncode == 0 for p in processes)
+            for profile, server_process, client_process in zip(PROFILES, server_processes, client_processes):
+                for role, process in (("servidor", server_process), ("cliente", client_process)):
+                    metadata["processes"][f"{profile['name']}_{role}"]["exit_code"] = process.returncode
+            metadata["processes"]["ping"]["exit_code"] = ping.returncode
+            # Exit code zero nao e suficiente: validar que os JSON nao reportam erro.
+            for profile in PROFILES:
+                for role in ("cliente", "servidor"):
+                    path = output / f"{profile['name']}_{role}.json"
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                    if data.get("error") or "end" not in data:
+                        success = False
+                        metadata.setdefault("errors", []).append(f"Resultado incompleto ou erro: {path.name}")
+    except (OSError, RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
+        metadata.setdefault("errors", []).append(str(exc))
+        print(f"Ensaio incompleto: {exc}", file=sys.stderr, flush=True)
+    finally:
+        for process in processes:
+            stop_process(process)
+        metadata["finished_utc"] = utc_now()
+        metadata["success"] = success
+        (output / "metadados.json").write_text(
+            json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        # sudo cria os ficheiros; devolve apenas esta pasta nova ao utilizador.
+        if os.environ.get("SUDO_UID", "").isdigit() and os.environ.get("SUDO_GID", "").isdigit():
+            uid, gid = int(os.environ["SUDO_UID"]), int(os.environ["SUDO_GID"])
+            for path in list(output.iterdir()) + [output]:
+                os.chown(path, uid, gid)
+    print("Ensaio concluido." if success else "Ensaio falhou; consulta metadados e stderr.", flush=True)
+    return success
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Testar conectividade bilateral e sair.")
+    mode.add_argument("--demo", action="store_true", help="Gerar tres fluxos concorrentes e guardar resultados.")
+    parser.add_argument("--duration", type=int, default=60, help="Duracao de cada fluxo piloto em segundos (60).")
+    parser.add_argument("--output", default="resultados", help="Pasta base para resultados do --demo.")
+    parser.add_argument("--image", default=IMAGE, help="Imagem local Docker para os tres routers.")
+    args = parser.parse_args()
+    if args.duration < 5:
+        parser.error("--duration deve ser pelo menos 5 segundos.")
+    validate_address_plan()
+    preflight(args.image)
+    try:
+        from mininet.net import Containernet
+        from mininet.node import OVSBridge
+        from mininet.link import TCLink
+        from mininet.cli import CLI
+        from mininet.log import setLogLevel
+    except ImportError as exc:
+        raise RuntimeError("Falta Containernet neste Python. Usa o executavel do venv do tutorial.") from exc
+    setLogLevel("info")
+    net = Containernet(controller=None, switch=OVSBridge, link=TCLink, build=False)
+    try:
+        build_topology(net, args.image)
+        print("\nFase 1: vc/vp/vm encaminham; ainda nao ha classificacao, policiamento ou telemetria VNF.")
+        print(f"h1/h2/h3 -> s1 -> vc -> vp -> vm -> s2 -> srv ({SERVER_IP}); gargalo 10 Mbit/s.\n")
+        records = connectivity(net)
+        if not all(record["exit_code"] == 0 for record in records):
+            raise RuntimeError("Conectividade falhou. Nao executar medicoes ate corrigir os caminhos.")
+        if args.check:
+            return 0
+        if args.demo:
+            return 0 if demo(net, args, records) else 1
+        print("CLI: nodes, net, dump; h1 ping -c 3 10.10.4.10; vc ip route; exit.\n")
+        CLI(net)
+        return 0
+    finally:
+        net.stop()
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print("\nInterrompido pelo utilizador.", file=sys.stderr)
+        sys.exit(130)
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"ERRO: {exc}", file=sys.stderr)
+        sys.exit(1)
