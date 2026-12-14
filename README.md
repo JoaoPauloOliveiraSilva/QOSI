@@ -67,6 +67,6 @@ The interactive topology also starts the monitor after the connectivity checks. 
 
 Read [the tutorial](docs/fase1/tutorial.md) for the environment and topology setup. See [the final report outline](docs/final/relatorio.md) and [demo outline](docs/final/demonstracao.md) for the remaining deliverables. The experiment results must be collected in the VM; never replace missing measurements with example values.
 
-See [the firewall validation plan](testes/plano_validacao_firewall.md) for the colleague's step-by-step test checklist, including VM update and expected results.
+See [the validation plan](testes/plano_validacao_firewall.md) for the complete VNF test matrix, experiment runs and evidence checklist for the final report.
 
 Old duplicate files, transfer ISO/ZIP packages and temporary tooling are kept only in `.archive/`, which is excluded from Git. Existing experimental measurements must not be replaced with example values.
