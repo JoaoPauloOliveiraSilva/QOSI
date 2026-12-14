@@ -12,9 +12,18 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def restore_owner(path):
+    """Devolve pastas/ficheiros criados por sudo ao utilizador que o invocou."""
+    uid = os.environ.get("SUDO_UID", "")
+    gid = os.environ.get("SUDO_GID", "")
+    if uid.isdigit() and gid.isdigit():
+        os.chown(path, int(uid), int(gid))
+
+
 def run_condition(condition, iteration, repetitions, duration, output):
     condition_dir = output / condition
     condition_dir.mkdir(parents=True, exist_ok=True)
+    restore_owner(condition_dir)
     failed = False
     before = {path.name for path in condition_dir.iterdir() if path.is_dir()}
     command = [sys.executable, str(ROOT / "topologia.py"), "--demo",
@@ -43,6 +52,8 @@ def run_condition(condition, iteration, repetitions, duration, output):
                               str(run_dir)], cwd=ROOT, check=False)
     if summary.returncode:
         failed = True
+    elif (run_dir / "resumo.csv").exists():
+        restore_owner(run_dir / "resumo.csv")
     return failed
 
 
@@ -63,6 +74,7 @@ def main():
         parser.error("Executa no Ubuntu com sudo e o Python do venv Containernet")
     output = args.output.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
+    restore_owner(output)
     failed = False
     for iteration in range(1, args.repetitions + 1):
         order = ("baseline", "qos") if iteration % 2 else ("qos", "baseline")
