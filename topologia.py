@@ -2,7 +2,7 @@
 """QoSI: topologia encaminhada, ensaios baseline e ativacao QoS opcional.
 
 Requer Linux, root, Containernet, Open vSwitch e a imagem qosi-vnf:phase1.
-Com --qos, carrega a classificacao em vc e o policiamento de video em vp.
+Com --qos, carrega classificacao em vc e policiamento por classe em vp.
 """
 
 import argparse
@@ -16,6 +16,15 @@ import shutil
 import subprocess
 import sys
 import time
+
+from integracao.cadeia_vnfs import (
+    configure_classification,
+    configure_policing,
+    collect_vnf_state,
+    read_metrics,
+    start_monitor,
+    stop_monitor,
+)
 
 
 IMAGE = "qosi-vnf:phase1"
@@ -97,11 +106,11 @@ def checked(node, args):
 
 
 def configure_qos(net):
-    """Aplica a classificacao e o policiador de video, se pedidos."""
-    checked(net["vc"], ["nft", "-f", "/etc/qosi/classificacao.nft"])
+    """Aplica classificacao C e policiamento P na cadeia de servico."""
+    configure_classification(net)
     print("VNF C: regras de classificacao carregadas.", flush=True)
-    checked(net["vp"], ["bash", "/etc/qosi/configurar-policia.sh"])
-    print("VNF P: policiamento de video carregado.", flush=True)
+    configure_policing(net)
+    print("VNF P: policers VoIP, video e Best Effort carregados.", flush=True)
 
 
 def build_topology(net, image):
@@ -188,10 +197,19 @@ def demo(net, args, check_records):
                 "duration_seconds": args.duration, "omit_seconds": 0,
                 "image": args.image, "server_ip": SERVER_IP, "addresses": ADDRESSES,
                 "routes": ROUTES, "bottleneck_mbit_s": 10,
-                "profiles": PROFILES, "processes": {}, "success": False}
+                "profiles": PROFILES, "processes": {}, "success": False,
+                "monitor": {"enabled": True, "endpoint": "http://127.0.0.1:9100/metrics",
+                            "snapshot": "monitor_metrics.txt"}}
     processes = []
+    monitor = None
     success = False
     try:
+        monitor_log = (output / "monitor.log").open("wb")
+        try:
+            monitor = start_monitor(net["vm"], log_file=monitor_log)
+        except Exception:
+            monitor_log.close()
+            raise
         with ExitStack() as files:
             server_processes = []
             for profile in PROFILES:
@@ -249,6 +267,23 @@ def demo(net, args, check_records):
         metadata.setdefault("errors", []).append(str(exc))
         print(f"Ensaio incompleto: {exc}", file=sys.stderr, flush=True)
     finally:
+        if monitor is not None:
+            try:
+                (output / "monitor_metrics.txt").write_text(read_metrics(net["vm"]), encoding="utf-8")
+            except (OSError, RuntimeError) as exc:
+                metadata.setdefault("errors", []).append(f"Falha a recolher metricas: {exc}")
+                success = False
+            if args.qos:
+                try:
+                    state = collect_vnf_state(net)
+                    (output / "estado_vnfs.txt").write_text(
+                        "\n\n".join(f"## {name}\n{text}" for name, text in state.items()) + "\n",
+                        encoding="utf-8")
+                except (OSError, RuntimeError) as exc:
+                    metadata.setdefault("errors", []).append(f"Falha a recolher estado das VNFs: {exc}")
+                    success = False
+            stop_monitor(monitor)
+            monitor_log.close()
         for process in processes:
             stop_process(process)
         metadata["finished_utc"] = utc_now()
@@ -304,8 +339,13 @@ def main():
             return 0
         if args.demo:
             return 0 if demo(net, args, records) else 1
+        monitor = start_monitor(net["vm"])
+        print("VNF M ativa: http://127.0.0.1:9100/metrics (no namespace da VM).")
         print("CLI: nodes, net, dump; h1 ping -c 3 10.10.4.10; vc ip route; exit.\n")
-        CLI(net)
+        try:
+            CLI(net)
+        finally:
+            stop_monitor(monitor)
         return 0
     finally:
         net.stop()
