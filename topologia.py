@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""QoSI: topologia encaminhada, ensaios baseline e ativacao QoS opcional.
+"""QoSI: topologia encaminhada, firewall e ensaios QoS opcionais.
 
 Requer Linux, root, Containernet, Open vSwitch e a imagem qosi-vnf:phase1.
-Com --qos, carrega classificacao em vc e policiamento por classe em vp.
+A firewall (vf) aplica-se sempre; --qos carrega classificacao (vc) e policers (vp).
 """
 
 import argparse
@@ -19,6 +19,7 @@ import time
 
 from integracao.cadeia_vnfs import (
     configure_classification,
+    configure_firewall,
     configure_policing,
     collect_vnf_state,
     read_metrics,
@@ -35,7 +36,8 @@ ADDRESSES = {
     "h3": {"h3-eth0": "10.10.1.13/24"},
     "vc": {"vc-eth0": "10.10.1.1/24", "vc-eth1": "10.10.12.1/30"},
     "vp": {"vp-eth0": "10.10.12.2/30", "vp-eth1": "10.10.23.1/30"},
-    "vm": {"vm-eth0": "10.10.23.2/30", "vm-eth1": "10.10.4.1/24"},
+    "vf": {"vf-eth0": "10.10.23.2/30", "vf-eth1": "10.10.34.1/30"},
+    "vm": {"vm-eth0": "10.10.34.2/30", "vm-eth1": "10.10.4.1/24"},
     "srv": {"srv-eth0": "10.10.4.10/24"},
 }
 ROUTES = {
@@ -46,8 +48,10 @@ ROUTES = {
            ("10.10.4.0/24", "10.10.12.2")],
     "vp": [("10.10.1.0/24", "10.10.12.1"),
            ("10.10.4.0/24", "10.10.23.2")],
-    "vm": [("10.10.1.0/24", "10.10.23.1"),
-           ("10.10.12.0/30", "10.10.23.1")],
+    "vf": [("10.10.1.0/24", "10.10.23.1"),
+           ("10.10.4.0/24", "10.10.34.2")],
+    "vm": [("10.10.1.0/24", "10.10.34.1"),
+           ("10.10.23.0/30", "10.10.34.1")],
     "srv": [("default", "10.10.4.1")],
 }
 PROFILES = [
@@ -114,23 +118,24 @@ def configure_qos(net):
 
 
 def build_topology(net, image):
-    """Cria namespaces de extremos, routers Docker e dois switches OVS."""
+    """Cria extremos, cadeia Docker C/P/F/M e dois switches OVS."""
     h1, h2, h3, srv = [net.addHost(name, ip=None) for name in ("h1", "h2", "h3", "srv")]
     routers = []
-    for name in ("vc", "vp", "vm"):
+    for name in ("vc", "vp", "vf", "vm"):
         routers.append(net.addDocker(
             name, ip=None, dimage=image, dcmd="/bin/bash", network_mode="none",
             cap_add=["NET_ADMIN", "NET_RAW"],
             sysctls={"net.ipv4.ip_forward": "1",
                      "net.ipv4.conf.all.rp_filter": "0",
                      "net.ipv4.conf.default.rp_filter": "0"}))
-    vc, vp, vm = routers
+    vc, vp, vf, vm = routers
     s1, s2 = net.addSwitch("s1"), net.addSwitch("s2")
     for host in (h1, h2, h3):
         net.addLink(host, s1, bw=100, max_queue_size=100, intfName1=f"{host.name}-eth0")
     net.addLink(s1, vc, bw=100, max_queue_size=100, intfName2="vc-eth0")
     net.addLink(vc, vp, bw=100, max_queue_size=100, intfName1="vc-eth1", intfName2="vp-eth0")
-    net.addLink(vp, vm, bw=100, max_queue_size=100, intfName1="vp-eth1", intfName2="vm-eth0")
+    net.addLink(vp, vf, bw=100, max_queue_size=100, intfName1="vp-eth1", intfName2="vf-eth0")
+    net.addLink(vf, vm, bw=100, max_queue_size=100, intfName1="vf-eth1", intfName2="vm-eth0")
     net.addLink(vm, s2, bw=10, max_queue_size=100, intfName1="vm-eth1")
     net.addLink(s2, srv, bw=100, max_queue_size=100, intfName2="srv-eth0")
     net.start()
@@ -157,6 +162,46 @@ def connectivity(net):
                             "exit_code": code, "output": out + err})
             print(f"{origin} -> {destination}: {'OK' if code == 0 else 'FALHOU'}", flush=True)
     return records
+
+
+def firewall_block_probe(net):
+    """Confirma que uma porta TCP fora da whitelist e bloqueada pela firewall."""
+    port = 5003
+    server_code = (
+        "import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, "
+        "socket.SO_REUSEADDR,1); s.bind(('0.0.0.0',5003)); s.listen(1); "
+        "time.sleep(15)"
+    )
+    server = net["srv"].popen(["python3", "-c", server_code],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if server.poll() is not None:
+                raise RuntimeError("Servidor temporario TCP/5003 terminou inesperadamente.")
+            listeners = checked(net["srv"], ["ss", "-H", "-ltn"])
+            if any(row.split()[3].endswith(f":{port}") for row in listeners.splitlines()
+                   if len(row.split()) >= 4):
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("Nao foi possivel iniciar o servidor temporario TCP/5003.")
+
+        probe_code = (
+            "import socket,sys; s=socket.socket(); s.settimeout(2); "
+            "r=s.connect_ex(('10.10.4.10',5003)); s.close(); "
+            "print('BLOCKED' if r else 'UNEXPECTEDLY_ALLOWED'); sys.exit(0 if r else 1)"
+        )
+        out, err, code = net["h1"].pexec(["python3", "-c", probe_code])
+        result = {"origin": "h1", "destination": f"{SERVER_IP}:{port}/tcp",
+                  "exit_code": code, "output": out + err}
+        print(f"Firewall TCP/{port}: {'BLOQUEADO (OK)' if code == 0 else 'PERMITIDO (FALHA)'}",
+              flush=True)
+        if code:
+            raise RuntimeError("A firewall deixou passar TCP/5003, que deveria bloquear.")
+        return result
+    finally:
+        stop_process(server)
 
 
 def stop_process(process):
@@ -191,15 +236,18 @@ def demo(net, args, check_records):
     (output / "conectividade.txt").write_text(
         "\n".join(f"{r['origin']} -> {r['destination']} (exit={r['exit_code']})\n{r['output']}"
                   for r in check_records), encoding="utf-8")
-    phase = ("QoS: classificacao e policiamento de video" if args.qos
-             else "Fase 1 baseline sem politicas de QoS")
+    phase = ("QoS: classificacao, policiamento e firewall" if args.qos
+             else "Baseline com firewall e sem politicas de classificacao/policiamento")
     metadata = {"started_utc": utc_now(), "phase": phase,
                 "duration_seconds": args.duration, "omit_seconds": 0,
                 "image": args.image, "server_ip": SERVER_IP, "addresses": ADDRESSES,
                 "routes": ROUTES, "bottleneck_mbit_s": 10,
                 "profiles": PROFILES, "processes": {}, "success": False,
                 "monitor": {"enabled": True, "endpoint": "http://127.0.0.1:9100/metrics",
-                            "snapshot": "monitor_metrics.txt"}}
+                            "snapshot": "monitor_metrics.txt"},
+                "firewall": {"enabled": True, "allowed_udp_ports": [5001, 5002],
+                             "allowed_tcp_ports": [5001, 5002, 5201],
+                             "blocked_probe_tcp_port": 5003}}
     processes = []
     monitor = None
     success = False
@@ -273,15 +321,14 @@ def demo(net, args, check_records):
             except (OSError, RuntimeError) as exc:
                 metadata.setdefault("errors", []).append(f"Falha a recolher metricas: {exc}")
                 success = False
-            if args.qos:
-                try:
-                    state = collect_vnf_state(net)
-                    (output / "estado_vnfs.txt").write_text(
-                        "\n\n".join(f"## {name}\n{text}" for name, text in state.items()) + "\n",
-                        encoding="utf-8")
-                except (OSError, RuntimeError) as exc:
-                    metadata.setdefault("errors", []).append(f"Falha a recolher estado das VNFs: {exc}")
-                    success = False
+            try:
+                state = collect_vnf_state(net, qos_enabled=args.qos)
+                (output / "estado_vnfs.txt").write_text(
+                    "\n\n".join(f"## {name}\n{text}" for name, text in state.items()) + "\n",
+                    encoding="utf-8")
+            except (OSError, RuntimeError) as exc:
+                metadata.setdefault("errors", []).append(f"Falha a recolher estado das VNFs: {exc}")
+                success = False
             stop_monitor(monitor)
             monitor_log.close()
         for process in processes:
@@ -305,7 +352,7 @@ def main():
     mode.add_argument("--check", action="store_true", help="Testar conectividade bilateral e sair.")
     mode.add_argument("--demo", action="store_true", help="Gerar tres fluxos concorrentes e guardar resultados.")
     parser.add_argument("--qos", action="store_true",
-                        help="Carregar classificacao e policiamento de video nas VNFs C e P.")
+                        help="Carregar classificacao C e policiamento P; a firewall F esta sempre ativa.")
     parser.add_argument("--duration", type=int, default=60, help="Duracao de cada fluxo piloto em segundos (60).")
     parser.add_argument("--output", default="resultados", help="Pasta base para resultados do --demo.")
     parser.add_argument("--image", default=IMAGE, help="Imagem local Docker para os tres routers.")
@@ -326,15 +373,18 @@ def main():
     net = Containernet(controller=None, switch=OVSBridge, link=TCLink, build=False)
     try:
         build_topology(net, args.image)
+        configure_firewall(net)
+        print("VNF F: firewall com whitelist de servicos carregada.", flush=True)
         if args.qos:
             configure_qos(net)
-            print("\nQoS ativa: classificacao em vc e policiamento de video em vp.")
+            print("\nQoS ativa: classificacao em vc, policiamento em vp e firewall em vf.")
         else:
-            print("\nBaseline: vc/vp/vm encaminham sem politicas de QoS.")
-        print(f"h1/h2/h3 -> s1 -> vc -> vp -> vm -> s2 -> srv ({SERVER_IP}); gargalo 10 Mbit/s.\n")
+            print("\nBaseline: firewall ativa; sem classificacao nem policiamento QoS.")
+        print(f"h1/h2/h3 -> s1 -> vc -> vp -> vf -> vm -> s2 -> srv ({SERVER_IP}); gargalo 10 Mbit/s.\n")
         records = connectivity(net)
         if not all(record["exit_code"] == 0 for record in records):
             raise RuntimeError("Conectividade falhou. Nao executar medicoes ate corrigir os caminhos.")
+        records.append(firewall_block_probe(net))
         if args.check:
             return 0
         if args.demo:

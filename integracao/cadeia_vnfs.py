@@ -22,6 +22,11 @@ def configure_policing(net):
     checked(net["vp"], ["bash", "/etc/qosi/configurar-policia.sh"])
 
 
+def configure_firewall(net):
+    """Instala a whitelist de acesso na VNF F, aplicada em baseline e QoS."""
+    checked(net["vf"], ["nft", "-f", "/etc/qosi/firewall.nft"])
+
+
 def _metrics_from_node(vm):
     command = ["python3", "-c",
                "from urllib.request import urlopen; "
@@ -65,15 +70,19 @@ def read_metrics(vm):
     return _metrics_from_node(vm)
 
 
-def collect_vnf_state(net):
-    """Recolhe configuracao e contadores C/P/M apos cada ensaio."""
-    return {
-        "classificacao_nft": checked(
-            net["vc"], ["nft", "list", "table", "inet", "Classificacao"]),
-        "policiamento_tc": checked(
-            net["vp"], ["tc", "-s", "filter", "show", "dev", "vp-eth0", "ingress"]),
+def collect_vnf_state(net, qos_enabled=False):
+    """Recolhe configuracao ativa e contadores das VNFs apos cada ensaio."""
+    state = {
+        "firewall_nft": checked(
+            net["vf"], ["nft", "list", "table", "inet", "Firewall"]),
         "monitor_interface": checked(net["vm"], ["ip", "-s", "link", "show", "dev", "vm-eth0"]),
     }
+    if qos_enabled:
+        state["classificacao_nft"] = checked(
+            net["vc"], ["nft", "list", "table", "inet", "Classificacao"])
+        state["policiamento_tc"] = checked(
+            net["vp"], ["tc", "-s", "filter", "show", "dev", "vp-eth0", "ingress"])
+    return state
 
 
 def stop_monitor(process):

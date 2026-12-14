@@ -8,7 +8,7 @@ João Silva — pg61531@alunos.uminho.pt
 
 Repository: https://github.com/JoaoPauloOliveiraSilva/QOSI
 
-The repository contains a working Containernet topology and initial implementations of the classification, policing and monitoring VNFs. The classifier marks VoIP, video and Best Effort traffic with DSCP; the policer applies per-class `tc police` rules; and the monitor exports packet and IP-byte counters at `/metrics`. The current integration starts the topology and can run baseline or QoS experiments. Measurements are still preliminary and require repeatable comparison and analysis.
+The repository contains a Containernet topology with classification, policing, firewall and monitoring VNFs. The classifier marks VoIP, video and Best Effort traffic with DSCP; the policer applies per-class `tc police` rules; the firewall permits the project's test flows and blocks other forwarded traffic; and the monitor exports packet and IP-byte counters at `/metrics`. Baseline and QoS conditions both include the same firewall so the QoS comparison remains controlled. Measurements are preliminary and require repeatable comparison and analysis.
 
 ## Current files
 
@@ -17,6 +17,7 @@ The repository contains a working Containernet topology and initial implementati
 | `topologia.py` | Topology, connectivity checks and traffic experiments |
 | `resumir_resultados.py` | Receiver metrics and CSV summary |
 | `Dockerfile` | Shared image for the VNF containers |
+| `vnfs/firewall/regras.nft` | Firewall whitelist for ICMP and the VoIP, video and data test ports |
 | `instalar_ambiente.sh` | Ubuntu environment installation |
 | `docs/enunciados/` | Original assignment PDFs |
 | `docs/fase1/` | Proposal, tutorial and topology diagram |
@@ -30,7 +31,7 @@ The repository contains a working Containernet topology and initial implementati
 | `vnfs/classificacao/regras.nft` | DSCP classification rules; verify counters for each profile |
 | `vnfs/policiamento/configurar.sh` | Per-class `tc police` rules; validate limits under controlled load |
 | `vnfs/monitorizacao/exporter.py` | Per-class packet and IP-byte metrics at `/metrics` |
-| `integracao/cadeia_vnfs.py` | Start/stop the monitor and collect VNF state |
+| `integracao/cadeia_vnfs.py` | Configure C/P/F, start/stop the monitor and collect VNF state |
 | `testes/cenarios.py` | Run repeated baseline and QoS experiments |
 | `analise/comparar_resultados.py` | Aggregate valid runs into CSV and SVG |
 | `docs/progresso/relatorio.md` | Progress report source |
@@ -47,7 +48,7 @@ sudo ~/qosi-tools/venv/bin/python3 topologia.py --demo --duration 60 --output re
 python3 resumir_resultados.py resultados/PASTA_DA_EXECUCAO
 ```
 
-The demo starts the monitor inside `vm`, runs concurrent VoIP/video/data traffic, then saves raw iperf JSON, `monitor_metrics.txt`, metadata and (for QoS) `estado_vnfs.txt` in a timestamped folder. Run an equivalent QoS test with:
+The topology inserts `vf` between the policer and monitor: `h1/h2/h3 -> vc -> vp -> vf -> vm -> srv`. Both baseline and QoS load the firewall. `--check` also tests that TCP/5003 is blocked while the other endpoint is listening. The demo starts the monitor inside `vm`, runs concurrent VoIP/video/data traffic, then saves raw iperf JSON, `monitor_metrics.txt`, firewall counters, metadata and VNF state in a timestamped folder. Run an equivalent QoS test with:
 
 ```bash
 sudo ~/qosi-tools/venv/bin/python3 topologia.py --demo --qos --duration 60 --output resultados/qos
@@ -65,5 +66,7 @@ This is a long experiment: six runs, with three simultaneous flows per run. Star
 The interactive topology also starts the monitor after the connectivity checks. To inspect it, enter the Mininet CLI and run `vm python3 -c "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:9100/metrics').read().decode())"`.
 
 Read [the tutorial](docs/fase1/tutorial.md) for the environment and topology setup. See [the final report outline](docs/final/relatorio.md) and [demo outline](docs/final/demonstracao.md) for the remaining deliverables. The experiment results must be collected in the VM; never replace missing measurements with example values.
+
+See [the firewall validation plan](testes/plano_validacao_firewall.md) for the colleague's step-by-step test checklist, including VM update and expected results.
 
 Old duplicate files, transfer ISO/ZIP packages and temporary tooling are kept only in `.archive/`, which is excluded from Git. Existing experimental measurements must not be replaced with example values.

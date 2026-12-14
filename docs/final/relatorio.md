@@ -24,7 +24,7 @@ Repositório: https://github.com/JoaoPauloOliveiraSilva/QOSI
 
 ### 2.1 Topologia e cadeia de serviço
 
-[Diagrama atualizado; endereçamento; interfaces; capacidade do gargalo; versões e recursos da VM.]
+Descrever e ilustrar a cadeia atual `h1/h2/h3 -> vc (classificação) -> vp (policiamento) -> vf (firewall) -> vm (monitorização) -> srv`; atualizar endereços/interfaces, gargalo, versões e recursos da VM. Indicar que a mesma firewall fica ativa em baseline e QoS.
 
 ### 2.2 Perfis de tráfego
 
@@ -48,6 +48,10 @@ Repositório: https://github.com/JoaoPauloOliveiraSilva/QOSI
 
 [Ponto de captura, parser tcpdump, métricas exportadas, limitações de contagem e endpoint.]
 
+### 3.4 Firewall (F)
+
+[Whitelist de ICMP e portas de teste, política por omissão, estado conntrack, validação de portas permitidas e bloqueadas, contadores nftables.]
+
 ### 3.4 Integração e reprodutibilidade
 
 [Arranque, scripts, versões, comando completo, recolha de logs, casos falhados e como repetir.]
@@ -60,7 +64,7 @@ Repositório: https://github.com/JoaoPauloOliveiraSilva/QOSI
 
 ### 5.1 Validação funcional por VNF
 
-[Evidências de nftables, tc, exporter/metrics e conectividade. Incluir capturas legíveis.]
+[Evidências de nftables da classificação e firewall, tc, exporter/metrics, conectividade e teste negativo TCP/5003. Incluir capturas legíveis.]
 
 ### 5.2 Comparação baseline versus QoS
 

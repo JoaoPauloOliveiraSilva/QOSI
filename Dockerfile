@@ -1,7 +1,6 @@
 FROM ubuntu:24.04
 
-# Ferramentas para os tres routers que alojarao as VNFs nas fases seguintes.
-# Nao se configuram aqui classificacao, policiamento ou monitorizacao.
+# Ferramentas e configuracoes para os routers C/P/F/M.
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
        ca-certificates ethtool iproute2 iputils-ping net-tools nftables \
@@ -10,4 +9,5 @@ RUN apt-get update \
 COPY vnfs/classificacao/regras.nft /etc/qosi/classificacao.nft
 COPY vnfs/policiamento/configurar.sh /etc/qosi/configurar-policia.sh
 COPY vnfs/monitorizacao/exporter.py /usr/local/bin/qosi-monitor.py
+COPY vnfs/firewall/regras.nft /etc/qosi/firewall.nft
 CMD ["/bin/bash"]

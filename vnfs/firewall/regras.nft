@@ -1,0 +1,16 @@
+table inet Firewall {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+
+    ct state invalid counter drop
+    ct state established,related counter accept
+
+    iifname "vf-eth0" oifname "vf-eth1" ip saddr 10.10.1.0/24 ip daddr 10.10.4.0/24 icmp type echo-request counter accept
+    iifname "vf-eth1" oifname "vf-eth0" ip saddr 10.10.4.0/24 ip daddr 10.10.1.0/24 icmp type echo-request counter accept
+
+    iifname "vf-eth0" oifname "vf-eth1" ip saddr 10.10.1.0/24 ip daddr 10.10.4.0/24 udp dport { 5001, 5002 } counter accept
+    iifname "vf-eth0" oifname "vf-eth1" ip saddr 10.10.1.0/24 ip daddr 10.10.4.0/24 tcp dport { 5001, 5002, 5201 } counter accept
+
+    counter drop
+  }
+}
