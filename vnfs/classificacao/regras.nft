@@ -1,0 +1,10 @@
+table inet Classificacao {
+  chain forward {
+    type filter hook forward priority mangle; policy accept;
+
+    iifname "vc-eth0" udp dport 5001 ip dscp set 46 counter
+    iifname "vc-eth0" udp dport 5002 ip dscp set 34 counter
+    iifname "vc-eth0" tcp dport 5201 ip dscp set 0 counter
+  }
+}
+

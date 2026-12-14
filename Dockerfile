@@ -7,5 +7,7 @@ RUN apt-get update \
        ca-certificates ethtool iproute2 iputils-ping net-tools nftables \
        procps python3 tcpdump \
     && rm -rf /var/lib/apt/lists/*
-
+COPY vnfs/classificacao/regras.nft /etc/qosi/classificacao.nft
+COPY vnfs/policiamento/configurar.sh /etc/qosi/configurar-policia.sh
+COPY vnfs/monitorizacao/exporter.py /usr/local/bin/qosi-monitor.py
 CMD ["/bin/bash"]

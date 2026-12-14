@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Fase 1 QoSI: topologia encaminhada e ensaios piloto sem politicas de QoS.
+"""QoSI: topologia encaminhada, ensaios baseline e ativacao QoS opcional.
 
 Requer Linux, root, Containernet, Open vSwitch e a imagem qosi-vnf:phase1.
-Os contentores vc/vp/vm apenas encaminham nesta fase. Os seus nomes indicam
-as funcoes a implementar posteriormente, nao VNFs de QoS ja funcionais.
+Com --qos, carrega a classificacao em vc e o policiamento de video em vp.
 """
 
 import argparse
@@ -97,6 +96,14 @@ def checked(node, args):
     return out
 
 
+def configure_qos(net):
+    """Aplica a classificacao e o policiador de video, se pedidos."""
+    checked(net["vc"], ["nft", "-f", "/etc/qosi/classificacao.nft"])
+    print("VNF C: regras de classificacao carregadas.", flush=True)
+    checked(net["vp"], ["bash", "/etc/qosi/configurar-policia.sh"])
+    print("VNF P: policiamento de video carregado.", flush=True)
+
+
 def build_topology(net, image):
     """Cria namespaces de extremos, routers Docker e dois switches OVS."""
     h1, h2, h3, srv = [net.addHost(name, ip=None) for name in ("h1", "h2", "h3", "srv")]
@@ -175,7 +182,9 @@ def demo(net, args, check_records):
     (output / "conectividade.txt").write_text(
         "\n".join(f"{r['origin']} -> {r['destination']} (exit={r['exit_code']})\n{r['output']}"
                   for r in check_records), encoding="utf-8")
-    metadata = {"started_utc": utc_now(), "phase": "Fase 1 baseline sem politicas de QoS",
+    phase = ("QoS: classificacao e policiamento de video" if args.qos
+             else "Fase 1 baseline sem politicas de QoS")
+    metadata = {"started_utc": utc_now(), "phase": phase,
                 "duration_seconds": args.duration, "omit_seconds": 0,
                 "image": args.image, "server_ip": SERVER_IP, "addresses": ADDRESSES,
                 "routes": ROUTES, "bottleneck_mbit_s": 10,
@@ -198,6 +207,7 @@ def demo(net, args, check_records):
 
             client_processes = []
             for profile in PROFILES:
+                # Evita disputar a troca inicial UDP com a rajada dos outros fluxos.
                 time.sleep(1)
                 name = profile["name"]
                 argv = ["iperf3", "-c", SERVER_IP, "-p", str(profile["port"]),
@@ -259,6 +269,8 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Testar conectividade bilateral e sair.")
     mode.add_argument("--demo", action="store_true", help="Gerar tres fluxos concorrentes e guardar resultados.")
+    parser.add_argument("--qos", action="store_true",
+                        help="Carregar classificacao e policiamento de video nas VNFs C e P.")
     parser.add_argument("--duration", type=int, default=60, help="Duracao de cada fluxo piloto em segundos (60).")
     parser.add_argument("--output", default="resultados", help="Pasta base para resultados do --demo.")
     parser.add_argument("--image", default=IMAGE, help="Imagem local Docker para os tres routers.")
@@ -279,7 +291,11 @@ def main():
     net = Containernet(controller=None, switch=OVSBridge, link=TCLink, build=False)
     try:
         build_topology(net, args.image)
-        print("\nFase 1: vc/vp/vm encaminham; ainda nao ha classificacao, policiamento ou telemetria VNF.")
+        if args.qos:
+            configure_qos(net)
+            print("\nQoS ativa: classificacao em vc e policiamento de video em vp.")
+        else:
+            print("\nBaseline: vc/vp/vm encaminham sem politicas de QoS.")
         print(f"h1/h2/h3 -> s1 -> vc -> vp -> vm -> s2 -> srv ({SERVER_IP}); gargalo 10 Mbit/s.\n")
         records = connectivity(net)
         if not all(record["exit_code"] == 0 for record in records):
@@ -304,3 +320,4 @@ if __name__ == "__main__":
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"ERRO: {exc}", file=sys.stderr)
         sys.exit(1)
+
