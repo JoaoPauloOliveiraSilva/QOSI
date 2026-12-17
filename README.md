@@ -8,7 +8,7 @@ João Silva — pg61531@alunos.uminho.pt
 
 Repository: https://github.com/JoaoPauloOliveiraSilva/QOSI
 
-The repository contains a Containernet topology with classification, policing, firewall and monitoring VNFs. The classifier marks VoIP, video and Best Effort traffic with DSCP; the policer applies per-class `tc police` rules; the firewall permits the project's test flows and blocks other forwarded traffic; and the monitor exports packet and IP-byte counters at `/metrics`. Baseline and QoS conditions both include the same firewall so the QoS comparison remains controlled. Measurements are preliminary and require repeatable comparison and analysis.
+The repository contains a Containernet topology with classification, policing, firewall and monitoring VNFs. The classifier marks VoIP, video and Best Effort traffic with DSCP; the policer applies per-class `tc police` rules; the firewall permits the project's test flows and blocks other forwarded traffic; and the monitor exports packet and IP-byte counters at `/metrics`. Baseline and QoS conditions both include the same firewall so the QoS comparison remains controlled. The emulated bottleneck is 10 Mbit/s; the other links are 20 Mbit/s to keep them above the bottleneck without oversized HTB quanta. The current policer limits, matching the VM configuration, are EF/VoIP 500 kbit/s, AF41/video 7 Mbit/s, and Best Effort 2 Mbit/s. Measurements are preliminary and require repeatable comparison and analysis.
 
 ## Current files
 
@@ -54,14 +54,14 @@ The topology inserts `vf` between the policer and monitor: `h1/h2/h3 -> vc -> vp
 sudo ~/qosi-tools/venv/bin/python3 topologia.py --demo --qos --duration 60 --output resultados/qos
 ```
 
-For three runs of each condition, followed by automatic per-run summaries:
+For five runs of each condition, followed by automatic per-run summaries. Use a fresh output folder so results from older rate configurations are not mixed:
 
 ```bash
-sudo ~/qosi-tools/venv/bin/python3 testes/cenarios.py --repetitions 3 --duration 60 --output resultados/marco3
-python3 analise/comparar_resultados.py resultados/marco3/baseline resultados/marco3/qos
+sudo ~/qosi-tools/venv/bin/python3 testes/cenarios.py --repetitions 5 --duration 60 --output resultados/relatorio/final_7m_500k_2m
+python3 analise/comparar_resultados.py resultados/relatorio/final_7m_500k_2m/baseline resultados/relatorio/final_7m_500k_2m/qos --output resultados/relatorio/final_7m_500k_2m/analise
 ```
 
-This is a long experiment: six runs, with three simultaneous flows per run. Start with `--repetitions 1 --duration 10` as a short pilot. Check each run's `metadados.json` and stderr files before interpreting the aggregate. The comparison script excludes runs marked unsuccessful and writes `analise/figuras/comparacao.csv` and `analise/figuras/debito_medio.svg` by default. It reports the measurements; it does not claim statistical significance.
+This is a long experiment: ten runs, with three simultaneous flows per run. Start with `--repetitions 1 --duration 10` as a short pilot. Check each run's `metadados.json` and stderr files before interpreting the aggregate. The comparison script excludes runs marked unsuccessful and writes throughput and RTT CSV/SVG summaries. The RTT is the h1-to-server ping round trip under the concurrent load, not a per-application one-way delay. It reports the measurements; it does not claim statistical significance.
 
 The interactive topology also starts the monitor after the connectivity checks. To inspect it, enter the Mininet CLI and run `vm python3 -c "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:9100/metrics').read().decode())"`.
 

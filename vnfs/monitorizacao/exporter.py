@@ -146,12 +146,15 @@ def capture_packets(interface: str) -> None:
             "tcpdump não foi encontrado. Confirma se está instalado no container."
         ) from error
 
-    with STATE_LOCK:
-        CAPTURE_UP = 1
-
     try:
         if process.stdout is not None:
             for line in process.stdout:
+                if "listening on " in line.lower():
+                    with STATE_LOCK:
+                        CAPTURE_UP = 1
+                    print(line.rstrip(), flush=True)
+                    continue
+
                 parsed = parse_packet_line(line)
 
                 if parsed is None:

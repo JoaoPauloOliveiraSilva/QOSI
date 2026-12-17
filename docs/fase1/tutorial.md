@@ -2,6 +2,8 @@
 
 Este guia acompanha a primeira entrega do TP3. No final terás uma rede virtual com três clientes, dois switches, três contentores preparados para alojar VNFs e um servidor. Terás também testes de conectividade, tráfego sintético e evidências para preencher a proposta de 2 a 3 páginas.
 
+> Nota: este tutorial regista a configuração histórica da fase 1. A topologia final no código evoluiu para quatro VNFs em cadeia (C→P→F→M); usa `testes/plano_validacao_firewall.md` para as instruções e parâmetros atuais.
+
 Nesta fase, os três contentores apenas encaminham pacotes. Classificação, policiamento e monitorização própria das VNFs serão implementados na fase 2. Os limites de capacidade dos enlaces servem para emular a rede e não equivalem a uma VNF de policiamento.
 
 ## 1 Preparar a VM

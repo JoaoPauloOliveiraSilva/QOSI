@@ -50,17 +50,24 @@ def run_condition(condition, iteration, repetitions, duration, output):
         return True
     summary = subprocess.run([sys.executable, str(ROOT / "resumir_resultados.py"),
                               str(run_dir)], cwd=ROOT, check=False)
-    if summary.returncode:
+    metadata_path = run_dir / "metadados.json"
+    if summary.returncode or not (run_dir / "resumo.csv").is_file():
         failed = True
-    elif (run_dir / "resumo.csv").exists():
+        metadata["success"] = False
+        metadata.setdefault("errors", []).append(
+            "Falha ao gerar resumo.csv; execucao excluida da comparacao.")
+        metadata_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n",
+                                 encoding="utf-8")
+        restore_owner(metadata_path)
+    else:
         restore_owner(run_dir / "resumo.csv")
     return failed
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repetitions", type=int, default=3,
-                        help="Numero de repeticoes por condicao (predefinicao: 3).")
+    parser.add_argument("--repetitions", type=int, default=5,
+                        help="Numero de repeticoes por condicao (predefinicao: 5).")
     parser.add_argument("--duration", type=int, default=60,
                         help="Duracao de cada fluxo, em segundos (predefinicao: 60).")
     parser.add_argument("--output", type=Path, default=ROOT / "resultados",

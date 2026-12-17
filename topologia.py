@@ -30,6 +30,8 @@ from integracao.cadeia_vnfs import (
 
 IMAGE = "qosi-vnf:phase1"
 SERVER_IP = "10.10.4.10"
+LINK_BW_MBIT = 20
+BOTTLENECK_BW_MBIT = 10
 ADDRESSES = {
     "h1": {"h1-eth0": "10.10.1.11/24"},
     "h2": {"h2-eth0": "10.10.1.12/24"},
@@ -96,6 +98,17 @@ def preflight(image):
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     if check.returncode:
         raise RuntimeError(f"Imagem {image} indisponivel. Executa: sudo docker build -t {image} .")
+    containers = subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}"],
+                                capture_output=True, text=True, check=True)
+    expected = {"mn.vc", "mn.vp", "mn.vf", "mn.vm"}
+    stale = sorted(expected.intersection(containers.stdout.splitlines()))
+    if stale:
+        names = " ".join(stale)
+        raise RuntimeError(
+            "Contentores Mininet antigos ocupam nomes necessarios: " + names + ". "
+            "Confirma com sudo docker ps -a; se forem residuos deste projeto, remove apenas esses nomes: "
+            "sudo docker rm -f " + names
+        )
     check = subprocess.run(["ovs-vsctl", "show"], stdout=subprocess.DEVNULL,
                            stderr=subprocess.PIPE, text=True)
     if check.returncode:
@@ -131,13 +144,13 @@ def build_topology(net, image):
     vc, vp, vf, vm = routers
     s1, s2 = net.addSwitch("s1"), net.addSwitch("s2")
     for host in (h1, h2, h3):
-        net.addLink(host, s1, bw=100, max_queue_size=100, intfName1=f"{host.name}-eth0")
-    net.addLink(s1, vc, bw=100, max_queue_size=100, intfName2="vc-eth0")
-    net.addLink(vc, vp, bw=100, max_queue_size=100, intfName1="vc-eth1", intfName2="vp-eth0")
-    net.addLink(vp, vf, bw=100, max_queue_size=100, intfName1="vp-eth1", intfName2="vf-eth0")
-    net.addLink(vf, vm, bw=100, max_queue_size=100, intfName1="vf-eth1", intfName2="vm-eth0")
-    net.addLink(vm, s2, bw=10, max_queue_size=100, intfName1="vm-eth1")
-    net.addLink(s2, srv, bw=100, max_queue_size=100, intfName2="srv-eth0")
+        net.addLink(host, s1, bw=LINK_BW_MBIT, max_queue_size=100, intfName1=f"{host.name}-eth0")
+    net.addLink(s1, vc, bw=LINK_BW_MBIT, max_queue_size=100, intfName2="vc-eth0")
+    net.addLink(vc, vp, bw=LINK_BW_MBIT, max_queue_size=100, intfName1="vc-eth1", intfName2="vp-eth0")
+    net.addLink(vp, vf, bw=LINK_BW_MBIT, max_queue_size=100, intfName1="vp-eth1", intfName2="vf-eth0")
+    net.addLink(vf, vm, bw=LINK_BW_MBIT, max_queue_size=100, intfName1="vf-eth1", intfName2="vm-eth0")
+    net.addLink(vm, s2, bw=BOTTLENECK_BW_MBIT, max_queue_size=100, intfName1="vm-eth1")
+    net.addLink(s2, srv, bw=LINK_BW_MBIT, max_queue_size=100, intfName2="srv-eth0")
     net.start()
     for name, interfaces in ADDRESSES.items():
         node = net[name]
@@ -188,9 +201,16 @@ def firewall_block_probe(net):
             raise RuntimeError("Nao foi possivel iniciar o servidor temporario TCP/5003.")
 
         probe_code = (
-            "import socket,sys; s=socket.socket(); s.settimeout(2); "
-            "r=s.connect_ex(('10.10.4.10',5003)); s.close(); "
-            "print('BLOCKED' if r else 'UNEXPECTEDLY_ALLOWED'); sys.exit(0 if r else 1)"
+            "import socket,sys\n"
+            "s=socket.socket(); s.settimeout(2)\n"
+            "try:\n"
+            "    s.connect(('10.10.4.10',5003))\n"
+            "except TimeoutError:\n"
+            "    print('BLOCKED'); sys.exit(0)\n"
+            "except OSError as error:\n"
+            "    print(f'PROBE_ERROR errno={error.errno}: {error}'); sys.exit(2)\n"
+            "else:\n"
+            "    print('UNEXPECTEDLY_ALLOWED'); sys.exit(1)\n"
         )
         out, err, code = net["h1"].pexec(["python3", "-c", probe_code])
         result = {"origin": "h1", "destination": f"{SERVER_IP}:{port}/tcp",
@@ -380,7 +400,7 @@ def main():
             print("\nQoS ativa: classificacao em vc, policiamento em vp e firewall em vf.")
         else:
             print("\nBaseline: firewall ativa; sem classificacao nem policiamento QoS.")
-        print(f"h1/h2/h3 -> s1 -> vc -> vp -> vf -> vm -> s2 -> srv ({SERVER_IP}); gargalo 10 Mbit/s.\n")
+        print(f"h1/h2/h3 -> s1 -> vc -> vp -> vf -> vm -> s2 -> srv ({SERVER_IP}); gargalo {BOTTLENECK_BW_MBIT} Mbit/s.\n")
         records = connectivity(net)
         if not all(record["exit_code"] == 0 for record in records):
             raise RuntimeError("Conectividade falhou. Nao executar medicoes ate corrigir os caminhos.")

@@ -1,6 +1,6 @@
 # Plano de validação e recolha de evidências para o relatório final
 
-Este plano orienta os testes finais do projeto QoSI na VM Ubuntu com Containernet. A cadeia atual é `h1/h2/h3 -> vc (classificação) -> vp (policiamento) -> vf (firewall) -> vm (monitorização) -> srv`. O relatório deve descrever resultados medidos na VM, guardar os dados brutos e explicar limitações e configurações. Não executar tráfego fora da topologia isolada do projeto.
+Este plano orienta os testes finais do projeto QoSI na VM Ubuntu com Containernet. A cadeia atual é `h1/h2/h3 -> vc (classificação) -> vp (policiamento) -> vf (firewall) -> vm (monitorização) -> srv`. O relatório deve descrever resultados medidos na VM, guardar os dados brutos e explicar limitações e configurações. O gargalo é 10 Mbit/s e os restantes enlaces são 20 Mbit/s. Não executar tráfego fora da topologia isolada do projeto.
 
 O plano cobre os quatro aspetos implementados: classificação, policiamento, firewall/controlo de acesso e monitorização. O agendamento de filas não está implementado; não o apresentar como trabalho feito. O requisito mínimo do enunciado inclui C, P e M; F é uma extensão escolhida.
 
@@ -20,7 +20,7 @@ Registar no relatório/evidências:
 - Hash do commit usado nos testes.
 - Versão Ubuntu/kernel, Docker, Containernet, Open vSwitch, Python e iperf3.
 - CPU e RAM atribuídas à VM (`nproc`, `free -h`).
-- Taxas atualmente configuradas em `vnfs/policiamento/configurar.sh`, duração, tamanho da carga e gargalo de 10 Mbit/s.
+- Taxas atualmente configuradas em `vnfs/policiamento/configurar.sh`: VoIP/EF 500 kbit/s, vídeo/AF41 7 Mbit/s e Best Effort 2 Mbit/s; duração, tamanho da carga e gargalo de 10 Mbit/s.
 - Se outro ensaio estiver a decorrer, pará-lo antes de iniciar uma nova topologia.
 
 Verificar os comandos e ferramentas disponíveis:
@@ -151,16 +151,16 @@ Só avançar se os dois `metadados.json` indicarem `success: true`, os seis JSON
 
 ### 3.2 Campanha principal repetível
 
-Executar três repetições de 60 segundos de cada condição. O script alterna a ordem entre repetições e cria resumos por execução:
+Executar cinco repetições de 60 segundos de cada condição. O enunciado não fixa um número; usamos cinco porque o relatório do Marco 2 já identificava esse valor como próximo passo. O script alterna a ordem entre repetições e cria resumos por execução. Começar numa pasta nova para não misturar medições de configurações anteriores:
 
 ```bash
-sudo ~/qosi-tools/venv/bin/python3 testes/cenarios.py --repetitions 3 --duration 60 --output resultados/relatorio/principal
-python3 analise/comparar_resultados.py resultados/relatorio/principal/baseline resultados/relatorio/principal/qos --output resultados/relatorio/principal/analise
+sudo ~/qosi-tools/venv/bin/python3 testes/cenarios.py --repetitions 5 --duration 60 --output resultados/relatorio/final_7m_500k_2m
+python3 analise/comparar_resultados.py resultados/relatorio/final_7m_500k_2m/baseline resultados/relatorio/final_7m_500k_2m/qos --output resultados/relatorio/final_7m_500k_2m/analise
 ```
 
-Conferir manualmente que há três execuções válidas por condição. Para cada execução preservar `metadados.json`, os JSON iperf3, `resumo.csv`, `ping_rtt.txt`, `monitor_metrics.txt`, `estado_vnfs.txt`, `conectividade.txt` e erros stderr. A análise cria `comparacao.csv` e `debito_medio.svg`.
+Conferir manualmente que há cinco execuções válidas por condição. Para cada execução preservar `metadados.json`, os JSON iperf3, `resumo.csv`, `ping_rtt.txt`, `monitor_metrics.txt`, `estado_vnfs.txt`, `conectividade.txt` e erros stderr. A análise cria `comparacao.csv` e `debito_medio.svg`; também gera `latencia_rtt.csv` e `latencia_rtt.svg` a partir do resumo do ping h1→servidor. O RTT é uma medida de ida e volta sob a carga concorrente, não é latência unidirecional nem latência individual de cada aplicação.
 
-Relatar por perfil e condição o número de execuções válidas, débito médio e desvio-padrão, perda UDP, jitter UDP e débito TCP. O gráfico gerado mostra débito, não substitui tabelas/gráficos de perda, jitter e RTT; criar gráficos adicionais a partir dos CSV se forem necessários. Explicar os resultados observados sem afirmar significância estatística com apenas três amostras.
+Relatar por perfil e condição o número de execuções válidas, débito médio e desvio-padrão, perda UDP, jitter UDP e débito TCP. O gráfico gerado mostra débito, não substitui tabelas/gráficos de perda, jitter e RTT; criar gráficos adicionais a partir dos CSV se forem necessários. Cinco execuções dão uma descrição mais estável, mas não justificam alegações de significância estatística.
 
 ### 3.3 Combinações de tráfego
 
