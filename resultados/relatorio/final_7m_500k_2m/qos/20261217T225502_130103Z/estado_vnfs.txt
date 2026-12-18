@@ -1,0 +1,70 @@
+## firewall_nft
+table inet Firewall {
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state invalid counter packets 0 bytes 0 drop
+		ct state established,related counter packets 39306 bytes 40973998 accept
+		iifname "vf-eth0" oifname "vf-eth1" ip saddr 10.10.1.0/24 ip daddr 10.10.4.0/24 icmp type echo-request counter packets 4 bytes 336 accept
+		iifname "vf-eth1" oifname "vf-eth0" ip saddr 10.10.4.0/24 ip daddr 10.10.1.0/24 icmp type echo-request counter packets 3 bytes 252 accept
+		iifname "vf-eth0" oifname "vf-eth1" ip saddr 10.10.1.0/24 ip daddr 10.10.4.0/24 udp dport { 5001, 5002 } counter packets 2 bytes 64 accept
+		iifname "vf-eth0" oifname "vf-eth1" ip saddr 10.10.1.0/24 ip daddr 10.10.4.0/24 tcp dport { 5001, 5002, 5201 } counter packets 4 bytes 240 accept
+		counter packets 2 bytes 120 drop
+	}
+}
+
+
+## monitor_interface
+585: vm-eth0@if586: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc htb state UP mode DEFAULT group default qlen 1000
+    link/ether b6:16:e4:98:df:d7 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    RX:  bytes packets errors dropped  missed   mcast           
+      41174207   35614      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+        353017    3731      0       0       0       0 
+
+
+## classificacao_nft
+table inet Classificacao {
+	chain forward {
+		type filter hook forward priority mangle; policy accept;
+		iifname "vc-eth0" udp dport 5001 ip dscp set ef counter packets 3938 bytes 740188
+		iifname "vc-eth0" udp dport 5002 ip dscp set af41 counter packets 48858 bytes 59996428
+		iifname "vc-eth0" tcp dport 5201 ip dscp set cs0 counter packets 5651 bytes 8435097
+	}
+}
+
+
+## policiamento_tc
+filter protocol ip pref 10 flower chain 0 
+filter protocol ip pref 10 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 136/0xfc
+  not_in_hw
+	action order 1:  police 0x1 rate 7Mbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 83 sec used 1 sec firstused 65 sec
+	Action statistics:
+	Sent 59996428 bytes 48858 pkt (dropped 22651, overlimits 22651 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol ip pref 20 flower chain 0 
+filter protocol ip pref 20 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 184/0xfc
+  not_in_hw
+	action order 1:  police 0x2 rate 500Kbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 83 sec used 6 sec firstused 66 sec
+	Action statistics:
+	Sent 740188 bytes 3938 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol ip pref 30 flower chain 0 
+filter protocol ip pref 30 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 0/0xfc
+  not_in_hw
+	action order 1:  police 0x3 rate 2Mbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 83 sec used 1 sec firstused 83 sec
+	Action statistics:
+	Sent 8457291 bytes 5927 pkt (dropped 469, overlimits 469 requeues 0) 
+	backlog 0b 0p requeues 0
+
+

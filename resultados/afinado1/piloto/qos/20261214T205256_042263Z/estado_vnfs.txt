@@ -1,0 +1,55 @@
+## classificacao_nft
+table inet Classificacao {
+	chain forward {
+		type filter hook forward priority mangle; policy accept;
+		iifname "vc-eth0" udp dport 5001 ip dscp set ef counter packets 783 bytes 147048
+		iifname "vc-eth0" udp dport 5002 ip dscp set af41 counter packets 8334 bytes 10232956
+		iifname "vc-eth0" tcp dport 5201 ip dscp set cs0 counter packets 1786 bytes 2642437
+	}
+}
+
+
+## policiamento_tc
+filter protocol ip pref 10 flower chain 0 
+filter protocol ip pref 10 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 136/0xfc
+  not_in_hw
+	action order 1:  police 0x1 rate 7Mbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 32 sec used 2 sec firstused 13 sec
+	Action statistics:
+	Sent 10232956 bytes 8334 pkt (dropped 2310, overlimits 2310 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol ip pref 20 flower chain 0 
+filter protocol ip pref 20 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 184/0xfc
+  not_in_hw
+	action order 1:  police 0x2 rate 500Kbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 32 sec used 8 sec firstused 18 sec
+	Action statistics:
+	Sent 147048 bytes 783 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol ip pref 30 flower chain 0 
+filter protocol ip pref 30 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 0/0xfc
+  not_in_hw
+	action order 1:  police 0x3 rate 2Mbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 32 sec used 0 sec firstused 32 sec
+	Action statistics:
+	Sent 2650093 bytes 1876 pkt (dropped 331, overlimits 331 requeues 0) 
+	backlog 0b 0p requeues 0
+
+
+
+## monitor_interface
+244: vm-eth0@if245: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc htb state UP mode DEFAULT group default qlen 1000
+    link/ether 0a:0a:e0:6f:fc:df brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    RX:  bytes packets errors dropped  missed   mcast           
+       9814695    8363      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+         99653    1094      0       0       0       0 
+

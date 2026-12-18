@@ -1,0 +1,3 @@
+condicao,n,rtt_medio_ms,rtt_desvio_padrao_ms,perda_ping_media_percent
+baseline,4,456.71525,407.3945687318991,34.27565
+qos,5,165.6372,118.74867944823639,7.0634820000000005

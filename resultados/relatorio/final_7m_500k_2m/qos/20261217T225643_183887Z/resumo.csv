@@ -1,0 +1,4 @@
+perfil,protocolo,debito_recebido_Mbit_s,jitter_ms,perda_percent,perdidos,pacotes,status
+voip,UDP,0.060139,3.645341500239508,39.825085324232084,1867,4688,OK
+video,UDP,3.325069,8.360166738585253,46.01189412695577,18027,39179,OK
+dados,TCP,0.397473,,,,,OK

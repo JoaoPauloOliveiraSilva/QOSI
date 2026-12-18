@@ -1,0 +1,23 @@
+{
+	"start":	{
+		"connected":	[],
+		"version":	"iperf 3.16",
+		"system_info":	"Linux QOSI 7.0.0-42-generic #42~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Mon Oct 19 14:43:01 UTC 2 x86_64",
+		"timestamp":	{
+			"time":	"Mon, 14 Dec 2026 20:09:46 GMT",
+			"timesecs":	1797278986
+		},
+		"connecting_to":	{
+			"host":	"10.10.4.10",
+			"port":	5201
+		},
+		"cookie":	"nd4mcigpotcgut3olsv3wr2zulvnoizmy4oe",
+		"tcp_mss_default":	1448,
+		"target_bitrate":	0,
+		"fq_rate":	0
+	},
+	"intervals":	[],
+	"end":	{
+	},
+	"error":	"control socket has closed unexpectedly"
+}

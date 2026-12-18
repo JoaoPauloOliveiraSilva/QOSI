@@ -1,0 +1,55 @@
+## classificacao_nft
+table inet Classificacao {
+	chain forward {
+		type filter hook forward priority mangle; policy accept;
+		iifname "vc-eth0" udp dport 5001 ip dscp set ef counter packets 4656 bytes 875172
+		iifname "vc-eth0" udp dport 5002 ip dscp set af41 counter packets 49337 bytes 60584640
+		iifname "vc-eth0" tcp dport 5201 ip dscp set cs0 counter packets 2350 bytes 3485084
+	}
+}
+
+
+## policiamento_tc
+filter protocol ip pref 10 flower chain 0 
+filter protocol ip pref 10 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 136/0xfc
+  not_in_hw
+	action order 1:  police 0x1 rate 6Mbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 80 sec used 0 sec firstused 62 sec
+	Action statistics:
+	Sent 60564992 bytes 49321 pkt (dropped 39940, overlimits 39940 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol ip pref 20 flower chain 0 
+filter protocol ip pref 20 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 184/0xfc
+  not_in_hw
+	action order 1:  police 0x2 rate 500Kbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 80 sec used 5 sec firstused 65 sec
+	Action statistics:
+	Sent 874984 bytes 4655 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol ip pref 30 flower chain 0 
+filter protocol ip pref 30 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 0/0xfc
+  not_in_hw
+	action order 1:  police 0x3 rate 3Mbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 80 sec used 0 sec firstused 80 sec
+	Action statistics:
+	Sent 3495739 bytes 2520 pkt (dropped 46, overlimits 46 requeues 0) 
+	backlog 0b 0p requeues 0
+
+
+
+## monitor_interface
+90: vm-eth0@if91: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc htb state UP mode DEFAULT group default qlen 1000
+    link/ether d2:53:ea:a0:cf:a8 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    RX:  bytes packets errors dropped  missed   mcast           
+      16052357   16521      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+        200061    1615      0       0       0       0 
+

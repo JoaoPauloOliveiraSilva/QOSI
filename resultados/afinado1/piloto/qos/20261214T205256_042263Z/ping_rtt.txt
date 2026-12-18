@@ -1,0 +1,37 @@
+PING 10.10.4.10 (10.10.4.10) 56(84) bytes of data.
+64 bytes from 10.10.4.10: icmp_seq=1 ttl=61 time=1978 ms
+64 bytes from 10.10.4.10: icmp_seq=2 ttl=61 time=1005 ms
+64 bytes from 10.10.4.10: icmp_seq=3 ttl=61 time=987 ms
+64 bytes from 10.10.4.10: icmp_seq=4 ttl=61 time=19.8 ms
+64 bytes from 10.10.4.10: icmp_seq=5 ttl=61 time=556 ms
+64 bytes from 10.10.4.10: icmp_seq=7 ttl=61 time=57.9 ms
+64 bytes from 10.10.4.10: icmp_seq=8 ttl=61 time=58.8 ms
+64 bytes from 10.10.4.10: icmp_seq=9 ttl=61 time=43.0 ms
+64 bytes from 10.10.4.10: icmp_seq=10 ttl=61 time=28.5 ms
+64 bytes from 10.10.4.10: icmp_seq=11 ttl=61 time=10.5 ms
+64 bytes from 10.10.4.10: icmp_seq=12 ttl=61 time=0.064 ms
+64 bytes from 10.10.4.10: icmp_seq=13 ttl=61 time=8.80 ms
+64 bytes from 10.10.4.10: icmp_seq=14 ttl=61 time=1.61 ms
+64 bytes from 10.10.4.10: icmp_seq=15 ttl=61 time=0.059 ms
+64 bytes from 10.10.4.10: icmp_seq=16 ttl=61 time=19.3 ms
+64 bytes from 10.10.4.10: icmp_seq=17 ttl=61 time=1.89 ms
+64 bytes from 10.10.4.10: icmp_seq=18 ttl=61 time=0.284 ms
+64 bytes from 10.10.4.10: icmp_seq=19 ttl=61 time=17.7 ms
+64 bytes from 10.10.4.10: icmp_seq=20 ttl=61 time=4.82 ms
+64 bytes from 10.10.4.10: icmp_seq=21 ttl=61 time=0.063 ms
+64 bytes from 10.10.4.10: icmp_seq=22 ttl=61 time=4.68 ms
+64 bytes from 10.10.4.10: icmp_seq=23 ttl=61 time=0.115 ms
+64 bytes from 10.10.4.10: icmp_seq=24 ttl=61 time=6.17 ms
+64 bytes from 10.10.4.10: icmp_seq=25 ttl=61 time=0.070 ms
+64 bytes from 10.10.4.10: icmp_seq=26 ttl=61 time=0.067 ms
+64 bytes from 10.10.4.10: icmp_seq=27 ttl=61 time=8.66 ms
+64 bytes from 10.10.4.10: icmp_seq=28 ttl=61 time=2.40 ms
+64 bytes from 10.10.4.10: icmp_seq=29 ttl=61 time=0.091 ms
+64 bytes from 10.10.4.10: icmp_seq=30 ttl=61 time=7.89 ms
+64 bytes from 10.10.4.10: icmp_seq=31 ttl=61 time=0.069 ms
+64 bytes from 10.10.4.10: icmp_seq=32 ttl=61 time=17.1 ms
+64 bytes from 10.10.4.10: icmp_seq=33 ttl=61 time=0.942 ms
+
+--- 10.10.4.10 ping statistics ---
+33 packets transmitted, 32 received, 3.0303% packet loss, time 9942ms
+rtt min/avg/max/mdev = 0.059/151.493/1977.980/413.937 ms, pipe 3

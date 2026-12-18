@@ -1,0 +1,7 @@
+condicao,perfil,n,debito_medio_Mbit_s,debito_desvio_padrao_Mbit_s,jitter_medio_ms,perda_media_percent
+baseline,voip,1,0.028838,0.0,594.7539510536278,33.50383631713555
+baseline,video,1,1.874944,0.0,37.06964089877508,42.85334397021673
+baseline,dados,1,0.265538,0.0,,
+qos,voip,1,0.060305,0.0,172.3022897323189,8.40220385674931
+qos,video,1,1.61998,0.0,4.80815888658816,66.26712328767124
+qos,dados,1,0.259909,0.0,,

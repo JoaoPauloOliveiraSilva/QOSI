@@ -1,0 +1,14 @@
+# HELP qosi_monitor_capture_up 1 se o tcpdump está em execução.
+# TYPE qosi_monitor_capture_up gauge
+qosi_monitor_capture_up 1
+# HELP qosi_monitor_packets_total Pacotes IPv4 capturados.
+# TYPE qosi_monitor_packets_total counter
+# HELP qosi_monitor_ip_bytes_total Bytes IP capturados, sem cabeçalhos Ethernet.
+# TYPE qosi_monitor_ip_bytes_total counter
+qosi_monitor_packets_total{traffic_class="best_effort",dscp="0"} 58695
+qosi_monitor_ip_bytes_total{traffic_class="best_effort",dscp="0"} 68059085
+qosi_monitor_packets_total{traffic_class="video",dscp="34"} 0
+qosi_monitor_ip_bytes_total{traffic_class="video",dscp="34"} 0
+qosi_monitor_packets_total{traffic_class="voip",dscp="46"} 0
+qosi_monitor_ip_bytes_total{traffic_class="voip",dscp="46"} 0
+

@@ -1,0 +1,55 @@
+## classificacao_nft
+table inet Classificacao {
+	chain forward {
+		type filter hook forward priority mangle; policy accept;
+		iifname "vc-eth0" udp dport 5001 ip dscp set ef counter packets 4652 bytes 874420
+		iifname "vc-eth0" udp dport 5002 ip dscp set af41 counter packets 47317 bytes 58104080
+		iifname "vc-eth0" tcp dport 5201 ip dscp set cs0 counter packets 2276 bytes 3378377
+	}
+}
+
+
+## policiamento_tc
+filter protocol ip pref 10 flower chain 0 
+filter protocol ip pref 10 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 136/0xfc
+  not_in_hw
+	action order 1:  police 0x1 rate 7Mbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 78 sec used 2 sec firstused 62 sec
+	Action statistics:
+	Sent 58102852 bytes 47316 pkt (dropped 30247, overlimits 30247 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol ip pref 20 flower chain 0 
+filter protocol ip pref 20 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 184/0xfc
+  not_in_hw
+	action order 1:  police 0x2 rate 500Kbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 78 sec used 3 sec firstused 63 sec
+	Action statistics:
+	Sent 874044 bytes 4650 pkt (dropped 0, overlimits 0 requeues 0) 
+	backlog 0b 0p requeues 0
+
+filter protocol ip pref 30 flower chain 0 
+filter protocol ip pref 30 flower chain 0 handle 0x1 
+  eth_type ipv4
+  ip_tos 0/0xfc
+  not_in_hw
+	action order 1:  police 0x3 rate 2Mbit burst 32Kb mtu 2Kb action drop overhead 0b 
+	ref 1 bind 1  installed 78 sec used 0 sec firstused 78 sec
+	Action statistics:
+	Sent 3395966 bytes 2492 pkt (dropped 118, overlimits 118 requeues 0) 
+	backlog 0b 0p requeues 0
+
+
+
+## monitor_interface
+282: vm-eth0@if283: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc htb state UP mode DEFAULT group default qlen 1000
+    link/ether aa:ab:e6:86:03:cc brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    RX:  bytes packets errors dropped  missed   mcast           
+      25390740   24105      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+        210974    1748      0       0       0       0 
+

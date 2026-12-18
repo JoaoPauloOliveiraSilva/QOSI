@@ -1,0 +1,59 @@
+h1 -> 10.10.4.10 (exit=0)
+PING 10.10.4.10 (10.10.4.10) 56(84) bytes of data.
+64 bytes from 10.10.4.10: icmp_seq=1 ttl=61 time=4.83 ms
+64 bytes from 10.10.4.10: icmp_seq=2 ttl=61 time=0.098 ms
+64 bytes from 10.10.4.10: icmp_seq=3 ttl=61 time=0.072 ms
+
+--- 10.10.4.10 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2124ms
+rtt min/avg/max/mdev = 0.072/1.668/4.834/2.238 ms
+
+srv -> 10.10.1.11 (exit=0)
+PING 10.10.1.11 (10.10.1.11) 56(84) bytes of data.
+64 bytes from 10.10.1.11: icmp_seq=1 ttl=61 time=0.104 ms
+64 bytes from 10.10.1.11: icmp_seq=2 ttl=61 time=0.087 ms
+64 bytes from 10.10.1.11: icmp_seq=3 ttl=61 time=0.112 ms
+
+--- 10.10.1.11 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2579ms
+rtt min/avg/max/mdev = 0.087/0.101/0.112/0.010 ms
+
+h2 -> 10.10.4.10 (exit=0)
+PING 10.10.4.10 (10.10.4.10) 56(84) bytes of data.
+64 bytes from 10.10.4.10: icmp_seq=1 ttl=61 time=4.80 ms
+64 bytes from 10.10.4.10: icmp_seq=2 ttl=61 time=0.093 ms
+64 bytes from 10.10.4.10: icmp_seq=3 ttl=61 time=0.089 ms
+
+--- 10.10.4.10 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2014ms
+rtt min/avg/max/mdev = 0.089/1.659/4.796/2.217 ms
+
+srv -> 10.10.1.12 (exit=0)
+PING 10.10.1.12 (10.10.1.12) 56(84) bytes of data.
+64 bytes from 10.10.1.12: icmp_seq=1 ttl=61 time=0.219 ms
+64 bytes from 10.10.1.12: icmp_seq=2 ttl=61 time=0.723 ms
+64 bytes from 10.10.1.12: icmp_seq=3 ttl=61 time=0.212 ms
+
+--- 10.10.1.12 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2046ms
+rtt min/avg/max/mdev = 0.212/0.384/0.723/0.239 ms
+
+h3 -> 10.10.4.10 (exit=0)
+PING 10.10.4.10 (10.10.4.10) 56(84) bytes of data.
+64 bytes from 10.10.4.10: icmp_seq=1 ttl=61 time=41.9 ms
+64 bytes from 10.10.4.10: icmp_seq=2 ttl=61 time=0.149 ms
+64 bytes from 10.10.4.10: icmp_seq=3 ttl=61 time=0.097 ms
+
+--- 10.10.4.10 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2027ms
+rtt min/avg/max/mdev = 0.097/14.033/41.853/19.671 ms
+
+srv -> 10.10.1.13 (exit=0)
+PING 10.10.1.13 (10.10.1.13) 56(84) bytes of data.
+64 bytes from 10.10.1.13: icmp_seq=1 ttl=61 time=0.130 ms
+64 bytes from 10.10.1.13: icmp_seq=2 ttl=61 time=0.091 ms
+64 bytes from 10.10.1.13: icmp_seq=3 ttl=61 time=0.121 ms
+
+--- 10.10.1.13 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2032ms
+rtt min/avg/max/mdev = 0.091/0.114/0.130/0.016 ms

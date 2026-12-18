@@ -1,0 +1,34 @@
+PING 10.10.4.10 (10.10.4.10) 56(84) bytes of data.
+64 bytes from 10.10.4.10: icmp_seq=1 ttl=60 time=1.17 ms
+64 bytes from 10.10.4.10: icmp_seq=2 ttl=60 time=37.8 ms
+64 bytes from 10.10.4.10: icmp_seq=3 ttl=60 time=34.3 ms
+64 bytes from 10.10.4.10: icmp_seq=4 ttl=60 time=43.9 ms
+64 bytes from 10.10.4.10: icmp_seq=5 ttl=60 time=48.4 ms
+64 bytes from 10.10.4.10: icmp_seq=6 ttl=60 time=43.2 ms
+64 bytes from 10.10.4.10: icmp_seq=7 ttl=60 time=61.3 ms
+64 bytes from 10.10.4.10: icmp_seq=8 ttl=60 time=73.6 ms
+64 bytes from 10.10.4.10: icmp_seq=9 ttl=60 time=72.6 ms
+64 bytes from 10.10.4.10: icmp_seq=10 ttl=60 time=64.4 ms
+64 bytes from 10.10.4.10: icmp_seq=11 ttl=60 time=86.9 ms
+64 bytes from 10.10.4.10: icmp_seq=12 ttl=60 time=89.0 ms
+64 bytes from 10.10.4.10: icmp_seq=13 ttl=60 time=103 ms
+64 bytes from 10.10.4.10: icmp_seq=14 ttl=60 time=86.1 ms
+64 bytes from 10.10.4.10: icmp_seq=15 ttl=60 time=81.0 ms
+64 bytes from 10.10.4.10: icmp_seq=16 ttl=60 time=130 ms
+64 bytes from 10.10.4.10: icmp_seq=17 ttl=60 time=120 ms
+64 bytes from 10.10.4.10: icmp_seq=18 ttl=60 time=141 ms
+64 bytes from 10.10.4.10: icmp_seq=19 ttl=60 time=89.3 ms
+64 bytes from 10.10.4.10: icmp_seq=20 ttl=60 time=990 ms
+64 bytes from 10.10.4.10: icmp_seq=21 ttl=60 time=1051 ms
+64 bytes from 10.10.4.10: icmp_seq=22 ttl=60 time=74.5 ms
+64 bytes from 10.10.4.10: icmp_seq=23 ttl=60 time=52.4 ms
+64 bytes from 10.10.4.10: icmp_seq=24 ttl=60 time=57.4 ms
+64 bytes from 10.10.4.10: icmp_seq=25 ttl=60 time=36.1 ms
+64 bytes from 10.10.4.10: icmp_seq=26 ttl=60 time=1031 ms
+64 bytes from 10.10.4.10: icmp_seq=27 ttl=60 time=81.8 ms
+64 bytes from 10.10.4.10: icmp_seq=28 ttl=60 time=57.5 ms
+64 bytes from 10.10.4.10: icmp_seq=29 ttl=60 time=62.1 ms
+
+--- 10.10.4.10 ping statistics ---
+31 packets transmitted, 29 received, 6.45161% packet loss, time 9869ms
+rtt min/avg/max/mdev = 1.170/168.969/1051.122/292.053 ms, pipe 2

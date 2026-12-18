@@ -1,0 +1,224 @@
+{
+  "started_utc": "2026-12-14T20:07:43.271280+00:00",
+  "phase": "QoS: classificacao e policiamento de video",
+  "duration_seconds": 60,
+  "omit_seconds": 0,
+  "image": "qosi-vnf:phase1",
+  "server_ip": "10.10.4.10",
+  "addresses": {
+    "h1": {
+      "h1-eth0": "10.10.1.11/24"
+    },
+    "h2": {
+      "h2-eth0": "10.10.1.12/24"
+    },
+    "h3": {
+      "h3-eth0": "10.10.1.13/24"
+    },
+    "vc": {
+      "vc-eth0": "10.10.1.1/24",
+      "vc-eth1": "10.10.12.1/30"
+    },
+    "vp": {
+      "vp-eth0": "10.10.12.2/30",
+      "vp-eth1": "10.10.23.1/30"
+    },
+    "vm": {
+      "vm-eth0": "10.10.23.2/30",
+      "vm-eth1": "10.10.4.1/24"
+    },
+    "srv": {
+      "srv-eth0": "10.10.4.10/24"
+    }
+  },
+  "routes": {
+    "h1": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "h2": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "h3": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "vc": [
+      [
+        "10.10.23.0/30",
+        "10.10.12.2"
+      ],
+      [
+        "10.10.4.0/24",
+        "10.10.12.2"
+      ]
+    ],
+    "vp": [
+      [
+        "10.10.1.0/24",
+        "10.10.12.1"
+      ],
+      [
+        "10.10.4.0/24",
+        "10.10.23.2"
+      ]
+    ],
+    "vm": [
+      [
+        "10.10.1.0/24",
+        "10.10.23.1"
+      ],
+      [
+        "10.10.12.0/30",
+        "10.10.23.1"
+      ]
+    ],
+    "srv": [
+      [
+        "default",
+        "10.10.4.1"
+      ]
+    ]
+  },
+  "bottleneck_mbit_s": 10,
+  "profiles": [
+    {
+      "name": "voip",
+      "client": "h1",
+      "port": 5001,
+      "protocol": "UDP",
+      "offered_rate": "100k",
+      "payload_bytes": 160
+    },
+    {
+      "name": "video",
+      "client": "h2",
+      "port": 5002,
+      "protocol": "UDP",
+      "offered_rate": "8M",
+      "payload_bytes": 1200
+    },
+    {
+      "name": "dados",
+      "client": "h3",
+      "port": 5201,
+      "protocol": "TCP",
+      "offered_rate": "saturacao",
+      "payload_bytes": null
+    }
+  ],
+  "processes": {
+    "voip_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5001",
+        "-J"
+      ],
+      "pid": 13320,
+      "exit_code": 0
+    },
+    "video_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5002",
+        "-J"
+      ],
+      "pid": 13321,
+      "exit_code": 0
+    },
+    "dados_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5201",
+        "-J"
+      ],
+      "pid": 13322,
+      "exit_code": 0
+    },
+    "voip_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5001",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output",
+        "-u",
+        "-b",
+        "100k",
+        "-l",
+        "160"
+      ],
+      "pid": 13324,
+      "started_utc": "2026-12-14T20:07:44.742156+00:00",
+      "exit_code": 0
+    },
+    "video_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5002",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output",
+        "-u",
+        "-b",
+        "8M",
+        "-l",
+        "1200"
+      ],
+      "pid": 13327,
+      "started_utc": "2026-12-14T20:07:46.461436+00:00",
+      "exit_code": 0
+    },
+    "dados_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5201",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output"
+      ],
+      "pid": 13328,
+      "started_utc": "2026-12-14T20:07:47.471943+00:00",
+      "exit_code": 0
+    },
+    "ping": {
+      "pid": 13329,
+      "exit_code": 0
+    }
+  },
+  "success": true,
+  "monitor": {
+    "enabled": true,
+    "endpoint": "http://127.0.0.1:9100/metrics",
+    "snapshot": "monitor_metrics.txt"
+  },
+  "finished_utc": "2026-12-14T20:08:55.566707+00:00"
+}

@@ -1,0 +1,251 @@
+{
+  "started_utc": "2026-12-17T20:58:00.710770+00:00",
+  "phase": "QoS: classificacao, policiamento e firewall",
+  "duration_seconds": 60,
+  "omit_seconds": 0,
+  "image": "qosi-vnf:phase1",
+  "server_ip": "10.10.4.10",
+  "addresses": {
+    "h1": {
+      "h1-eth0": "10.10.1.11/24"
+    },
+    "h2": {
+      "h2-eth0": "10.10.1.12/24"
+    },
+    "h3": {
+      "h3-eth0": "10.10.1.13/24"
+    },
+    "vc": {
+      "vc-eth0": "10.10.1.1/24",
+      "vc-eth1": "10.10.12.1/30"
+    },
+    "vp": {
+      "vp-eth0": "10.10.12.2/30",
+      "vp-eth1": "10.10.23.1/30"
+    },
+    "vf": {
+      "vf-eth0": "10.10.23.2/30",
+      "vf-eth1": "10.10.34.1/30"
+    },
+    "vm": {
+      "vm-eth0": "10.10.34.2/30",
+      "vm-eth1": "10.10.4.1/24"
+    },
+    "srv": {
+      "srv-eth0": "10.10.4.10/24"
+    }
+  },
+  "routes": {
+    "h1": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "h2": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "h3": [
+      [
+        "default",
+        "10.10.1.1"
+      ]
+    ],
+    "vc": [
+      [
+        "10.10.23.0/30",
+        "10.10.12.2"
+      ],
+      [
+        "10.10.4.0/24",
+        "10.10.12.2"
+      ]
+    ],
+    "vp": [
+      [
+        "10.10.1.0/24",
+        "10.10.12.1"
+      ],
+      [
+        "10.10.4.0/24",
+        "10.10.23.2"
+      ]
+    ],
+    "vf": [
+      [
+        "10.10.1.0/24",
+        "10.10.23.1"
+      ],
+      [
+        "10.10.4.0/24",
+        "10.10.34.2"
+      ]
+    ],
+    "vm": [
+      [
+        "10.10.1.0/24",
+        "10.10.34.1"
+      ],
+      [
+        "10.10.23.0/30",
+        "10.10.34.1"
+      ]
+    ],
+    "srv": [
+      [
+        "default",
+        "10.10.4.1"
+      ]
+    ]
+  },
+  "bottleneck_mbit_s": 10,
+  "profiles": [
+    {
+      "name": "voip",
+      "client": "h1",
+      "port": 5001,
+      "protocol": "UDP",
+      "offered_rate": "100k",
+      "payload_bytes": 160
+    },
+    {
+      "name": "video",
+      "client": "h2",
+      "port": 5002,
+      "protocol": "UDP",
+      "offered_rate": "8M",
+      "payload_bytes": 1200
+    },
+    {
+      "name": "dados",
+      "client": "h3",
+      "port": 5201,
+      "protocol": "TCP",
+      "offered_rate": "saturacao",
+      "payload_bytes": null
+    }
+  ],
+  "processes": {
+    "voip_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5001",
+        "-J"
+      ],
+      "pid": 23011,
+      "exit_code": 0
+    },
+    "video_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5002",
+        "-J"
+      ],
+      "pid": 23012,
+      "exit_code": 0
+    },
+    "dados_servidor": {
+      "command": [
+        "iperf3",
+        "-s",
+        "-1",
+        "-p",
+        "5201",
+        "-J"
+      ],
+      "pid": 23013,
+      "exit_code": 0
+    },
+    "voip_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5001",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output",
+        "-u",
+        "-b",
+        "100k",
+        "-l",
+        "160"
+      ],
+      "pid": 23015,
+      "started_utc": "2026-12-17T20:58:02.681583+00:00",
+      "exit_code": 0
+    },
+    "video_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5002",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output",
+        "-u",
+        "-b",
+        "8M",
+        "-l",
+        "1200"
+      ],
+      "pid": 23018,
+      "started_utc": "2026-12-17T20:58:03.684461+00:00",
+      "exit_code": 0
+    },
+    "dados_cliente": {
+      "command": [
+        "iperf3",
+        "-c",
+        "10.10.4.10",
+        "-p",
+        "5201",
+        "-t",
+        "60",
+        "-J",
+        "--get-server-output"
+      ],
+      "pid": 23021,
+      "started_utc": "2026-12-17T20:58:05.347433+00:00",
+      "exit_code": 0
+    },
+    "ping": {
+      "pid": 23022,
+      "exit_code": 0
+    }
+  },
+  "success": true,
+  "monitor": {
+    "enabled": true,
+    "endpoint": "http://127.0.0.1:9100/metrics",
+    "snapshot": "monitor_metrics.txt"
+  },
+  "firewall": {
+    "enabled": true,
+    "allowed_udp_ports": [
+      5001,
+      5002
+    ],
+    "allowed_tcp_ports": [
+      5001,
+      5002,
+      5201
+    ],
+    "blocked_probe_tcp_port": 5003
+  },
+  "finished_utc": "2026-12-17T20:59:12.955042+00:00"
+}
